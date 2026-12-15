@@ -32,6 +32,9 @@ def cubeBuilder : Model.Raw (IntVar × IntVar × IntVar) :=
   let m := m.setObjective (.maximize sum)
   m.withResult (x, y, z)
 
-def model : Except String Model := cubeBuilder.finalize?
+def solve : EIO String Unit := do
+  let model ← cubeBuilder.finalize?
+    |> EIO.ofExcept
+
 
 end CpsatSolver

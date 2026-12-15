@@ -187,7 +187,30 @@ private def solutionEntries (ids : Multiset Nat) (name : Nat → Python.ValidNam
         (.id Name.cpsatSolver)
         (Python.ValidName.of "value")) #[.id symbol] #[])
 
+private def booleanSolutionEntries (ids : Multiset Nat) :
+    Array (Python.Expr × Python.Expr) :=
+  ids.sort.toArray.map fun id =>
+    let symbol := Python.boolVarName id
+    (.lit (.str symbol.val),
+      .call (.dot (.id Name.cpsatSolver) (Python.ValidName.of "boolean_value"))
+        #[.id symbol] #[])
+
 def reportSolution (model : Model) : Array Python.Statement :=
+  let statusValue :=
+    (Prod.mk (.lit (.str Literals.status))
+      (.call (.id (Python.ValidName.of "str")) #[.id Name.solveStatus] #[]))
+  let fullOutput := .lit (.dict #[
+    (Prod.mk (.lit (.str Literals.ints))
+      (.lit (.dict (solutionEntries (model.raw.ints.val.map IntVar.id) Python.intVarName)))),
+    (Prod.mk (.lit (.str Literals.bools))
+      (.lit (.dict (booleanSolutionEntries (model.raw.bools.val.map BoolVar.id))))),
+    statusValue,
+    (Prod.mk (.lit (.str Literals.solverObjective))
+      (.dot (.id Name.cpsatSolver) (Python.ValidName.of "objective_value")))
+  ])
+  let statusIs (value : String) : Python.Expr :=
+    .eq (.index (.id Name.output) (.lit (.str Literals.status)))
+      (.lit (.str value))
   #[
     .assignLine (.id Name.cpsatSolver)
       (.call
@@ -199,22 +222,16 @@ def reportSolution (model : Model) : Array Python.Statement :=
           (Python.ValidName.of "solve"))
         #[.id Name.model] #[]),
     .assignLine (.id Name.output)
-      (.lit (.dict #[
-        (Prod.mk
-          (.lit (.str Literals.ints))
-          (.lit (.dict (solutionEntries (model.raw.ints.val.map IntVar.id) Python.intVarName)))),
-        (Prod.mk
-          (.lit (.str Literals.bools))
-          (.lit (.dict (solutionEntries (model.raw.bools.val.map BoolVar.id) Python.boolVarName)))),
-        (Prod.mk
-          (.lit (.str Literals.status))
-          (.call (.id (Python.ValidName.of "str"))
-            #[.id Name.solveStatus] #[])),
-        (Prod.mk
-          (.lit (.str Literals.solverObjective))
-          (.dot (.id Name.cpsatSolver)
-            (Python.ValidName.of "objective_value")))
-      ])),
+      (.lit (.dict #[statusValue])),
+    .ifLine {
+      cond := statusIs "CpSolverStatus.OPTIMAL"
+      body := #[.assignLine (.id Name.output) fullOutput]
+      next := .some (.elif {
+        cond := statusIs "CpSolverStatus.FEASIBLE"
+        body := #[.assignLine (.id Name.output) fullOutput]
+        next := .none
+      })
+    },
     .exprLine (Python.print
       (.call
         (.id (Python.ValidName.of "dumps"))
