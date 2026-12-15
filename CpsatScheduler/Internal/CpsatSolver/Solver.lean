@@ -42,6 +42,7 @@ public def solve (py : Python.DaemonProcess) (m : Model.Raw α) :
   let status ← status.getStr? |> EIO.ofExcept
   match status with
   | "CpSolverStatus.OPTIMAL" | "CpSolverStatus.FEASIBLE" =>
+    -- parse bools
     let bools ← dict.get? Python.Literals.bools
       |> mustSome s!"key '{Python.Literals.bools}' is missing"
       |> EIO.ofExcept
@@ -53,14 +54,21 @@ public def solve (py : Python.DaemonProcess) (m : Model.Raw α) :
         pure (Prod.mk id res))
       |> mustSome "invalid ID key or non-bool value"
       |> EIO.ofExcept
-    let bools : Std.TreeMap String Lean.Json :=
-      Std.TreeMap.ofList boolEntries
+    let bools : Std.TreeMap ℕ Bool := Std.TreeMap.ofList boolEntries
+    -- parse ints
     let ints ← dict.get? Python.Literals.ints
       |> mustSome s!"key '{Python.Literals.ints}' is missing"
       |> EIO.ofExcept
     let ints ← ints.getObj? |> EIO.ofExcept
-    let ints : Std.TreeMap String Lean.Json :=
-      Std.TreeMap.ofList ints.toList
+    let intEntries ←
+      ints.toList.mapM (fun pair => do
+        let id ← String.toNat? pair.fst
+        let res ← optionFromExcept pair.snd.getInt?
+        pure (Prod.mk id res))
+      |> mustSome "invalid ID key or non-int value"
+      |> EIO.ofExcept
+    let ints : Std.TreeMap ℕ ℤ := Std.TreeMap.ofList intEntries
+    -- parse objective
     let objectiveValue ← dict.get? Python.Literals.solverObjective
       |> mustSome s!"key '{Python.Literals.solverObjective}' is missing"
       |> EIO.ofExcept
@@ -68,8 +76,8 @@ public def solve (py : Python.DaemonProcess) (m : Model.Raw α) :
     let objectiveValue := objectiveValue.toFloat
     let result : SolveResult := {
       objectiveValue := objectiveValue
-      bools := Std.TreeMap.map (fun a b => sorry) bools
-      ints := Std.TreeMap.map (fun a b => sorry) ints
+      bools := bools
+      ints := ints
     }
     if status == "CpSolverStatus.OPTIMAL" then
       .ok (.optimal result)
