@@ -14,8 +14,6 @@ import CpsatScheduler.Internal.CpsatSolver.Domain.Domain
 import CpsatScheduler.Internal.CpsatSolver.Domain.Int64
 import CpsatScheduler.Internal.CpsatSolver.Domain.Interval
 import CpsatScheduler.Internal.CpsatSolver.Domain.NonemptyDomain
-import CpsatScheduler.Internal.CpsatSolver.Encodability
-import CpsatScheduler.Internal.CpsatSolver.Encodability.Entity
 import CpsatScheduler.Internal.CpsatSolver.Examples.CubeProblem
 import CpsatScheduler.Internal.CpsatSolver.LinearExpr
 import CpsatScheduler.Internal.CpsatSolver.Model

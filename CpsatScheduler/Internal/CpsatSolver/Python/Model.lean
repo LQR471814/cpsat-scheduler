@@ -3,16 +3,7 @@ module
 public import CpsatScheduler.Internal.CpsatSolver.Python.Basic
 public import CpsatScheduler.Internal.CpsatSolver.Model
 
-import CpsatScheduler.Internal.CpsatSolver.Encodability
-import CpsatScheduler.Internal.Util.Finset
-import Mathlib.Data.List.Lex
-
 namespace CpsatSolver.Python
-
-def Array.ofHasReprFinset [HasRepr α] [DecidableEq α]
-  (set : Finset α) : Array α :=
-  set.sortByKey (HasRepr.toRepr ·) HasRepr.toRepr_inj
-  |> List.toArray
 
 namespace Name
 def cpModelLib := Python.ValidName.of "cp_model"
@@ -44,31 +35,31 @@ def domainExpr (d : Domain) : Python.Expr :=
     #[]
 
 def initBoolVar (var : BoolVar) : Python.Statement :=
-  .assignLine (.id (Python.encodableName var)) (
+  .assignLine (.id var.name) (
     .call
       (.dot
         (.id Name.model)
         (Python.ValidName.of "new_bool_var"))
-      #[.lit (.str (var.label.getD (Python.encodableName var).val))]
+      #[.lit (.str (var.label.getD var.name.val))]
       #[]
   )
 
 def initIntVar (var : IntVar) : Python.Statement :=
-  .assignLine (.id (Python.encodableName var)) (
+  .assignLine (.id var.name) (
     .call
       (.dot
         (.id Name.model)
         (Python.ValidName.of "new_int_var_from_domain"))
       #[
         domainExpr var.domain.domain,
-        .lit (.str (var.label.getD (Python.encodableName var).val))
+        .lit (.str (var.label.getD var.name.val))
       ]
       #[]
   )
 
 def initFixedSizeIntervalVar
     (var : FixedSizeIntervalVar) : Python.Statement :=
-  .assignLine (.id (Python.encodableName var)) (
+  .assignLine (.id var.name) (
     .call
       (.dot
         (.id Name.model)
@@ -76,7 +67,7 @@ def initFixedSizeIntervalVar
       #[
         var.start.toPythonExpr,
         .lit (.int var.size),
-        .lit (.str (var.label.getD (Python.encodableName var).val))
+        .lit (.str (var.label.getD var.name.val))
       ]
       #[]
   )
@@ -138,10 +129,7 @@ def initConstraint (cnst : Constraint) : Python.Statement :=
       .call
         (.dot constraint (Python.ValidName.of "with_name"))
         #[.lit (.str lab)] #[]
-    | none =>
-      .call
-        (.dot constraint (Python.ValidName.of "with_name"))
-        #[.lit (.str (Python.encodableName cnst).val)] #[]
+    | none => constraint
   match cnst.enforcement with
   | Constraint.Enforcement.always => .exprLine labeled
   | Constraint.Enforcement.onlyWhenAll literals _ =>
@@ -183,16 +171,21 @@ def modelDef (model : CheckedModel) : Array Python.Statement :=
         (.dot (.id Name.cpModelLib)
           (Python.ValidName.of "CpModel")) #[] #[])
   ]
-  let initStatements {α : Type} [HasRepr α] [DecidableEq α]
-    (v : Finset α) (init : α → Python.Statement) := v
-      |> Array.ofHasReprFinset
-      |> Array.map init
-  frontmatter ++
-    (initStatements model.ints initIntVar) ++
-    (initStatements model.bools initBoolVar) ++
-    (initStatements model.intervals initFixedSizeIntervalVar) ++
-    (initStatements model.constraints initConstraint) ++
-    initObjective model.objective
+  frontmatter ++ #[
+    Python.Statement.sorted (model.ints.val.map initIntVar),
+    Python.Statement.sorted (model.bools.val.map initBoolVar),
+    Python.Statement.sorted (model.intervals.val.map initFixedSizeIntervalVar),
+    Python.Statement.sorted (model.constraints.val.map initConstraint)
+  ] ++ initObjective model.objective
+
+private def solutionEntries (ids : Multiset Nat) (name : Nat → Python.ValidName) :
+    Array (Python.Expr × Python.Expr) :=
+  ids.sort.toArray.map fun id =>
+    let symbol := name id
+    (.lit (.str symbol.val),
+      .call (.dot
+        (.id Name.cpsatSolver)
+        (Python.ValidName.of "value")) #[.id symbol] #[])
 
 def reportSolution (model : CheckedModel) : Array Python.Statement :=
   #[
@@ -209,22 +202,10 @@ def reportSolution (model : CheckedModel) : Array Python.Statement :=
       (.lit (.dict #[
         (Prod.mk
           (.lit (.str Literals.ints))
-          (.lit (.dict
-            ((Array.ofHasReprFinset model.ints).map fun v =>
-              (.lit (.str (Python.encodableName v).val),
-                .call
-                  (.dot (.id Name.cpsatSolver)
-                    (Python.ValidName.of "value"))
-                  #[v.toPythonExpr] #[]))))),
+          (.lit (.dict (solutionEntries (model.ints.val.map IntVar.id) Python.intVarName)))),
         (Prod.mk
           (.lit (.str Literals.bools))
-          (.lit (.dict
-            ((Array.ofHasReprFinset model.bools).map fun v =>
-              (.lit (.str (Python.encodableName v).val),
-                .call
-                  (.dot (.id Name.cpsatSolver)
-                    (Python.ValidName.of "value"))
-                  #[.id (Python.encodableName v)] #[]))))),
+          (.lit (.dict (solutionEntries (model.bools.val.map BoolVar.id) Python.boolVarName)))),
         (Prod.mk
           (.lit (.str Literals.status))
           (.call (.id (Python.ValidName.of "str"))

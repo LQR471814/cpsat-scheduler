@@ -4,7 +4,6 @@ import CpsatScheduler.Internal.CpsatSolver.Model
 import CpsatScheduler.Internal.CpsatSolver.LinearExpr
 import CpsatScheduler.Internal.CpsatSolver.Python.Model
 import CpsatScheduler.Internal.Python.Runtime
-import CpsatScheduler.Internal.CpsatSolver.Encodability
 
 namespace CpsatSolver
 

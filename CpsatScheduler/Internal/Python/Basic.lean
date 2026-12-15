@@ -2,10 +2,17 @@ module
 
 import Mathlib.Algebra.Order.Group.Nat
 public import Mathlib.Data.Finset.Insert
+public import Mathlib.Data.Multiset.Sort
+import Mathlib.Data.String.Basic
 
 public section
 
 namespace Python
+
+/-- Lines rendered from statements whose order is interchangeable. -/
+structure SortedLines where
+  private mk ::
+  lines : List String
 
 @[expose]
 def ReservedKeywords : Finset String := {
@@ -48,11 +55,10 @@ def ReservedKeywords : Finset String := {
 
 @[expose]
 def ValidIdent (str : String) : Prop :=
-  ∀ i : Fin str.toList.length, let c := str.toList[i];
-    (c ≥ 'A' ∧ c ≤ 'Z') ∨
-    (c ≥ 'a' ∧ c ≤ 'z') ∨
-    c = '_' ∨
-    (i.toNat > 0 → c ≥ '0' ∨ c ≤ '9')
+  ∃ h : str.toList ≠ [],
+    (str.toList.head h = '_' ∨ (str.toList.head h).isAlpha = true) ∧
+    ∀ i : Fin str.toList.length, let c := str.toList[i];
+      c = '_' ∨ c.isAlpha = true ∨ c.isDigit = true
 
 instance (str : String) : Decidable (ValidIdent str) := by
   unfold ValidIdent
@@ -268,6 +274,7 @@ inductive Statement where
   | returnLine (e : Expr)
   | breakLine
   | delLine (e : Expr)
+  | sortedLines (body : SortedLines)
 
 end
 
@@ -317,9 +324,13 @@ def Statement.repr (s : Statement) : String := match s with
   | .returnLine e => s!"return {e.repr}"
   | .breakLine => "break"
   | .delLine e => s!"del {e.repr}"
+  | .sortedLines body => "\n".intercalate body.lines
 termination_by sizeOf s
 
 end
+
+def Statement.sorted (statements : Multiset Statement) : Statement :=
+  .sortedLines ⟨(statements.map Statement.repr).sort⟩
 
 instance : LE Python.Statement where
   le a b := a.repr ≤ b.repr

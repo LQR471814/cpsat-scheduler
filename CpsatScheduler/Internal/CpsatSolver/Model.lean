@@ -1,7 +1,6 @@
 module
 
 public import CpsatScheduler.Internal.CpsatSolver.RefVars
-public import CpsatScheduler.Internal.CpsatSolver.Encodability
 
 @[expose] public section
 namespace CpsatSolver
