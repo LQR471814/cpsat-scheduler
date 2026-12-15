@@ -164,7 +164,7 @@ def imports : Array Python.Statement := #[
       #[Python.NameAs.unaliased Python.StdName.dumps])
 ]
 
-def modelDef (model : CheckedModel) : Array Python.Statement :=
+def modelDef (model : Model) : Array Python.Statement :=
   let frontmatter : Array Python.Statement := #[
     .assignLine (.id Name.model)
       (.call
@@ -172,11 +172,11 @@ def modelDef (model : CheckedModel) : Array Python.Statement :=
           (Python.ValidName.of "CpModel")) #[] #[])
   ]
   frontmatter ++ #[
-    Python.Statement.sorted (model.ints.val.map initIntVar),
-    Python.Statement.sorted (model.bools.val.map initBoolVar),
-    Python.Statement.sorted (model.intervals.val.map initFixedSizeIntervalVar),
-    Python.Statement.sorted (model.constraints.val.map initConstraint)
-  ] ++ initObjective model.objective
+    Python.Statement.sorted (model.raw.ints.val.map initIntVar),
+    Python.Statement.sorted (model.raw.bools.val.map initBoolVar),
+    Python.Statement.sorted (model.raw.intervals.val.map initFixedSizeIntervalVar),
+    Python.Statement.sorted (model.raw.constraints.val.map initConstraint)
+  ] ++ initObjective model.raw.objective
 
 private def solutionEntries (ids : Multiset Nat) (name : Nat → Python.ValidName) :
     Array (Python.Expr × Python.Expr) :=
@@ -187,7 +187,7 @@ private def solutionEntries (ids : Multiset Nat) (name : Nat → Python.ValidNam
         (.id Name.cpsatSolver)
         (Python.ValidName.of "value")) #[.id symbol] #[])
 
-def reportSolution (model : CheckedModel) : Array Python.Statement :=
+def reportSolution (model : Model) : Array Python.Statement :=
   #[
     .assignLine (.id Name.cpsatSolver)
       (.call
@@ -202,10 +202,10 @@ def reportSolution (model : CheckedModel) : Array Python.Statement :=
       (.lit (.dict #[
         (Prod.mk
           (.lit (.str Literals.ints))
-          (.lit (.dict (solutionEntries (model.ints.val.map IntVar.id) Python.intVarName)))),
+          (.lit (.dict (solutionEntries (model.raw.ints.val.map IntVar.id) Python.intVarName)))),
         (Prod.mk
           (.lit (.str Literals.bools))
-          (.lit (.dict (solutionEntries (model.bools.val.map BoolVar.id) Python.boolVarName)))),
+          (.lit (.dict (solutionEntries (model.raw.bools.val.map BoolVar.id) Python.boolVarName)))),
         (Prod.mk
           (.lit (.str Literals.status))
           (.call (.id (Python.ValidName.of "str"))
@@ -221,7 +221,7 @@ def reportSolution (model : CheckedModel) : Array Python.Statement :=
         #[.id Name.output] #[]))
   ]
 
-public def modelScript (model : CheckedModel) : Python.Script :=
+public def modelScript (model : Model) : Python.Script :=
   {
     statements :=
       imports ++

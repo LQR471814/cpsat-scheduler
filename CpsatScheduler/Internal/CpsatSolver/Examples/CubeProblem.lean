@@ -11,8 +11,8 @@ def cubeDomainX : NonemptyDomain := NonemptyDomain.of (Domain.ofInts #[1, 4, 7])
 def cubeDomainY : NonemptyDomain := NonemptyDomain.of (Domain.ofInts #[2, 4, 5, 7, 9])
 def cubeDomainZ : NonemptyDomain := NonemptyDomain.of (Domain.ofInts #[1, 2, 3, 6, 9])
 
-def cubeBuilder : Model (IntVar × IntVar × IntVar) :=
-  let m := Model.empty
+def cubeBuilder : Model.Raw (IntVar × IntVar × IntVar) :=
+  let m := Model.Raw.empty
   let m := m.newIntVar cubeDomainX (some "x")
   let x := m.result
   let m := m.newIntVar cubeDomainY (some "y")
@@ -32,6 +32,6 @@ def cubeBuilder : Model (IntVar × IntVar × IntVar) :=
   let m := m.setObjective (.maximize sum)
   m.withResult (x, y, z)
 
-noncomputable def model : Except String CheckedModel := cubeBuilder.finalize?
+def model : Except String Model := cubeBuilder.finalize?
 
 end CpsatSolver

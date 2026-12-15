@@ -105,12 +105,14 @@ def DaemonProcess.execWithOutput (proc : DaemonProcess)
 
 def DaemonProcess.execWithJson (proc : DaemonProcess)
   (script : Python.Script) :
-    IO (Except String Lean.Json) := do
-  let output <- proc.execWithOutput script
-  pure (match output with
-    | "" => Except.error "got EOF"
-    | _ => Lean.Json.parse output
-      |> .mapError (s!"Lean.Json.parse ('{output}'): {·}"))
+    EIO String Lean.Json := do
+  let output ← proc.execWithOutput script
+    |> IO.toEIO fun err => s!"IO: {err.toString}"
+  match output with
+  | "" => EIO.throw "got EOF"
+  | _ => Lean.Json.parse output
+    |> Except.mapError (s!"Lean.Json.parse ('{output}'): {·}")
+    |> EIO.ofExcept
 
 end Python
 
