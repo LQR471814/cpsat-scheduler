@@ -176,7 +176,7 @@ def imports : Array Python.Statement := #[
       #[Python.NameAs.unaliased Python.StdName.dumps])
 ]
 
-def modelDef (model : Model) : Array Python.Statement :=
+def modelDef (model : CheckedModel) : Array Python.Statement :=
   let frontmatter : Array Python.Statement := #[
     .assignLine (.id Name.model)
       (.call
@@ -194,7 +194,7 @@ def modelDef (model : Model) : Array Python.Statement :=
     (initStatements model.constraints initConstraint) ++
     initObjective model.objective
 
-def reportSolution (model : Model) : Array Python.Statement :=
+def reportSolution (model : CheckedModel) : Array Python.Statement :=
   #[
     .assignLine (.id Name.cpsatSolver)
       (.call
@@ -240,7 +240,7 @@ def reportSolution (model : Model) : Array Python.Statement :=
         #[.id Name.output] #[]))
   ]
 
-public def modelScript (model : Model) : Python.Script :=
+public def modelScript (model : CheckedModel) : Python.Script :=
   {
     statements :=
       imports ++

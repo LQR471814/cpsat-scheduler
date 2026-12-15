@@ -1,67 +1,37 @@
 module
 
-import CpsatScheduler.Internal.CpsatSolver
-meta import CpsatScheduler.Internal.CpsatSolver
+public import CpsatScheduler.Internal.CpsatSolver.Model
+public import CpsatScheduler.Internal.CpsatSolver.LinearExpr
+public meta import CpsatScheduler.Internal.CpsatSolver.LinearExpr
+public meta import CpsatScheduler.Internal.CpsatSolver.Model
 
-open CpsatSolver
+namespace CpsatSolver
 
-def x : Entity IntVar := .of
-  {
-    label := .some "x"
-    domain := NonemptyDomain.of
-      (Domain.ofInts #[1, 4, 7])
-  }
-  {}
+def cubeDomainX : NonemptyDomain := NonemptyDomain.of (Domain.ofInts #[1, 4, 7])
+def cubeDomainY : NonemptyDomain := NonemptyDomain.of (Domain.ofInts #[2, 4, 5, 7, 9])
+def cubeDomainZ : NonemptyDomain := NonemptyDomain.of (Domain.ofInts #[1, 2, 3, 6, 9])
 
-def y : Entity IntVar := .of
-  {
-    label := .some "y"
-    domain := NonemptyDomain.of
-      (Domain.ofInts #[2, 4, 5, 7, 9])
-  }
-  { x.id }
-
-def z : Entity IntVar := .of
-  {
-    label := .some "z"
-    domain := NonemptyDomain.of
-      (Domain.ofInts #[1, 2, 3, 6, 9])
-  }
-  { y.id }
-
-def sum : Entity LinearExpr := .of
-  (.add
-    (.add (.var x) (.var y))
-    (.var z))
-  {}
-
-def diff : Entity LinearExpr := .of
-  (.sub
-    (.add (.mul (.var x) (int 3)) (.var y))
-    (.var z))
-  {}
-
-def diff_gt_2 : Entity Constraint := .of
-  {
-    label := .none
+def cubeBuilder : Model (IntVar × IntVar × IntVar) :=
+  let m := Model.empty
+  let m := m.newIntVar cubeDomainX (some "x")
+  let x := m.result
+  let m := m.newIntVar cubeDomainY (some "y")
+  let y := m.result
+  let m := m.newIntVar cubeDomainZ (some "z")
+  let z := m.result
+  let sum := LinearExpr.add (LinearExpr.add (.var x) (.var y)) (.var z)
+  let diff := LinearExpr.sub
+    (LinearExpr.add (LinearExpr.mul (.var x) (int 3)) (.var y)) (.var z)
+  let bounded : BoundedLinearExpr :=
+    { rel := .gt, left := diff, right := .const (int 2) }
+  let constraint : Constraint := {
     enforcement := .always
-    variant := .bounded_linear {
-      rel := .gt
-      left := diff.val
-      right := .const (int 2)
-    }
+    variant := .bounded_linear bounded
   }
-  {}
+  let m := m.addConstraint constraint
+  let m := m.setObjective (.maximize sum)
+  m.withResult (x, y, z)
 
-def model : Model := {
-  spec := {
-    ints := { x, y, z }
-    bools := {}
-    intervals := {}
-    constraints := { diff_gt_2 }
-    objective := .of (Objective.maximize sum) {}
-  }
-  refs_exist := by
-    unfold AllRefsExist
-    native_decide
-}
+noncomputable def model : Except String CheckedModel := cubeBuilder.finalize?
+
+end CpsatSolver

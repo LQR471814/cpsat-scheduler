@@ -18,6 +18,7 @@ def divPosConst (numerator : LinearExpr) (denominator : Int64)
   let resultDomain := NonemptyDomain.interval
     (N.divPosConst denominator hdiv)
   let quotVar : IntVar := {
+    id := 0
     domain := resultDomain
     label := label
   }

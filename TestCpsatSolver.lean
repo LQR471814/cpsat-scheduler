@@ -8,16 +8,17 @@ def xDomain : NonemptyDomain :=
 def yDomain : NonemptyDomain :=
   NonemptyDomain.interval (Interval.of 0 5 ⟨by native_decide, by native_decide⟩ (by native_decide))
 
-def demo : RawModel × (IntVar × IntVar) :=
-  Builder.run do
-    let x ← Builder.newIntVar xDomain (some "x (not a python ident!)")
-    let y ← Builder.newIntVar yDomain (some "y")
-    pure (x.val, y.val)
+def demo : Model (IntVar × IntVar) :=
+  let m := Model.empty.newIntVar xDomain (some "x (not a python ident!)")
+  let x := m.result
+  let m := m.newIntVar yDomain (some "y")
+  let y := m.result
+  m.withResult (x, y)
 
-def demoRaw : RawModel := demo.1
-def x : IntVar := demo.2.1
-def y : IntVar := demo.2.2
+def x : IntVar := demo.result.1
+def y : IntVar := demo.result.2
+
+example : x.id = 1 ∧ y.id = 2 ∧ demo.counter = 2 := by decide
 
 def main : IO Unit := do
-  IO.println s!"allocated ids x={x.id.val} y={y.id.val} next={demoRaw.nextId}"
-  IO.println s!"python names {x.id.toPythonName.val} {y.id.toPythonName.val}"
+  IO.println s!"allocated ids x={x.id} y={y.id} next={demo.counter + 1}"

@@ -1,65 +1,30 @@
 module
 
-import Mathlib
+public import CpsatScheduler.Internal.CpsatSolver.Model
 
-structure Entity where
-  id : ℕ
-  val : ℕ
+public section
+namespace CpsatSolver
 
-structure Model (α : Type) where
-  counter : ℕ
-  entities : List Entity
-  result : α
+def testDomain : NonemptyDomain :=
+  NonemptyDomain.interval
+    (Interval.of 0 10 ⟨by native_decide, by native_decide⟩ (by native_decide))
 
-def Model.nextID (cur : Model α) : ℕ :=
-  cur.counter + 1
+def allocateMany : Nat → Model α → Model α
+  | 0, m => m
+  | n + 1, m =>
+    let next := m.newIntVar testDomain
+    allocateMany n (next.withResult m.result)
 
-def Model.nextEntity (cur : Model α) (val : ℕ) : Entity :=
-  let id := cur.nextID
-  { id := id, val := val }
+def constructionTest : Model (IntVar × IntVar) :=
+  let m := Model.empty.newIntVar testDomain (some "same")
+  let first := m.result
+  let m := allocateMany 3 m
+  let m := m.newIntVar testDomain (some "same")
+  let second := m.result
+  m.withResult (first, second)
 
-def Model.newEntity (cur : Model α) (val : ℕ) : Model Entity :=
-  let entity := cur.nextEntity val
-  {
-    counter := cur.nextID
-    entities := cur.entities ++ [ entity ]
-    result := entity
-  }
+example : constructionTest.counter = 5 := by decide
+example : constructionTest.result.1.id = 1 := by decide
+example : constructionTest.result.2.id = 5 := by decide
 
-theorem Model.newEntity_def (cur : Model α) (val : ℕ) :
-    (cur.newEntity val).result = cur.nextEntity val := by
-  unfold Model.newEntity
-  simp
-
-def Model.withResult (m : Model α) (res : β) : Model β :=
-  { m with result := res }
-
-def Model.newEntities (count : ℕ) (cur : Model α) : Model α :=
-  match count with
-  | 0 => cur
-  | Nat.succ n =>
-    let newModel :=
-      Model.newEntity cur (n * 2)
-      |> (Model.withResult · cur.result)
-    Model.newEntities n newModel
-
-def m : Model Unit := {
-  counter := 0
-  entities := []
-  result := ()
-}
-
-#eval
-  -- task 1
-  let m := m.newEntity 3
-  let e1 := m.result
-  -- task 2
-  let m := m.newEntity 4
-  let e2 := m.result
-  let m := m.newEntities 3
-  -- proof
-  have : e1.val * 2 > e2.val := by
-    decide
-  let res := m.withResult ()
-  res.counter
-
+end CpsatSolver

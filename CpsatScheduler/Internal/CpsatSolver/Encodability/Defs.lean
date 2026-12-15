@@ -13,6 +13,12 @@ class HasRepr (α : Type) where
   toRepr : α → ReprType
   toRepr_inj : Function.Injective toRepr
 
+instance : HasRepr Nat where
+  toRepr n := [n]
+  toRepr_inj := by
+    intro a b h
+    exact (List.cons.inj h).1
+
 def encodeChunks : List ReprType → ReprType
   | [] => []
   | c :: rest => c.length :: (c ++ encodeChunks rest)
