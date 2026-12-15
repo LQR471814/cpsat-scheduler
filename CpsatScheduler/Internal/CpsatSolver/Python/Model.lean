@@ -7,7 +7,7 @@ import CpsatScheduler.Internal.CpsatSolver.Encodability
 import CpsatScheduler.Internal.Util.Finset
 import Mathlib.Data.List.Lex
 
-namespace CpsatSolver.Model.Python
+namespace CpsatSolver.Python
 
 def Array.ofHasReprFinset [HasRepr α] [DecidableEq α]
   (set : Finset α) : Array α :=
@@ -23,13 +23,13 @@ def output := Python.ValidName.of "__output"
 end Name
 
 namespace Literals
-def ints := "ints"
-def bools := "bools"
-def status := "status"
-def solverObjective := "solver_objective"
+public def ints := "ints"
+public def bools := "bools"
+public def status := "status"
+public def solverObjective := "solver_objective"
 end Literals
 
-private def domainExpr (d : Domain) : Python.Expr :=
+def domainExpr (d : Domain) : Python.Expr :=
   .call
     (.dot
       (.dot
@@ -43,7 +43,7 @@ private def domainExpr (d : Domain) : Python.Expr :=
           .lit (.int i.right)])))]
     #[]
 
-private def initBoolVar (var : BoolVar) : Python.Statement :=
+def initBoolVar (var : BoolVar) : Python.Statement :=
   .assignLine (.id (Python.encodableName var)) (
     .call
       (.dot
@@ -53,7 +53,7 @@ private def initBoolVar (var : BoolVar) : Python.Statement :=
       #[]
   )
 
-private def initIntVar (var : IntVar) : Python.Statement :=
+def initIntVar (var : IntVar) : Python.Statement :=
   .assignLine (.id (Python.encodableName var)) (
     .call
       (.dot
@@ -66,7 +66,7 @@ private def initIntVar (var : IntVar) : Python.Statement :=
       #[]
   )
 
-private def initFixedSizeIntervalVar
+def initFixedSizeIntervalVar
     (var : FixedSizeIntervalVar) : Python.Statement :=
   .assignLine (.id (Python.encodableName var)) (
     .call
@@ -81,7 +81,7 @@ private def initFixedSizeIntervalVar
       #[]
   )
 
-private def initConstraint (cnst : Constraint) : Python.Statement :=
+def initConstraint (cnst : Constraint) : Python.Statement :=
   let modelDot (attr : Python.ValidName) : Python.Expr :=
     .dot (.id Name.model) attr
   let constraint : Python.Expr := match cnst.variant with
@@ -149,7 +149,7 @@ private def initConstraint (cnst : Constraint) : Python.Statement :=
       (.dot labeled (Python.ValidName.of "only_enforce_if"))
       (literals.map (fun l : BoolLit => l.toPythonExpr)) #[])
 
-private def initObjective (obj : Objective) : Array Python.Statement :=
+def initObjective (obj : Objective) : Array Python.Statement :=
   match obj with
   | .none => #[]
   | .minimize e =>
@@ -163,7 +163,7 @@ private def initObjective (obj : Objective) : Array Python.Statement :=
         (Python.ValidName.of "maximize"))
       #[e.toPythonExpr] #[])]
 
-private def imports : Array Python.Statement := #[
+def imports : Array Python.Statement := #[
   .importLine
     (.fromForm
       #[Python.ValidName.of "ortools",
@@ -176,7 +176,7 @@ private def imports : Array Python.Statement := #[
       #[Python.NameAs.unaliased Python.StdName.dumps])
 ]
 
-private def modelDef (model : Model) : Array Python.Statement :=
+def modelDef (model : Model) : Array Python.Statement :=
   let frontmatter : Array Python.Statement := #[
     .assignLine (.id Name.model)
       (.call
@@ -194,7 +194,7 @@ private def modelDef (model : Model) : Array Python.Statement :=
     (initStatements model.constraints initConstraint) ++
     initObjective model.objective
 
-private def reportSolution (model : Model) : Array Python.Statement :=
+def reportSolution (model : Model) : Array Python.Statement :=
   #[
     .assignLine (.id Name.cpsatSolver)
       (.call
@@ -240,9 +240,12 @@ private def reportSolution (model : Model) : Array Python.Statement :=
         #[.id Name.output] #[]))
   ]
 
-public def script (model : Model) : Python.Script := {
-  statements := imports ++ modelDef model ++
-    reportSolution model
-}
+public def modelScript (model : Model) : Python.Script :=
+  {
+    statements :=
+      imports ++
+      modelDef model ++
+      reportSolution model
+  }
 
-end CpsatSolver.Model.Python
+end CpsatSolver.Python

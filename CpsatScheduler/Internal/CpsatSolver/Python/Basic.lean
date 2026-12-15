@@ -32,10 +32,6 @@ theorem Python.encodableName_proof (s : String) :
     Python.ValidName.Proof ("e_" ++ s) :=
   ⟨not_reserved_e_suffix s, validIdent_e_suffix s⟩
 
-/-- Build a valid Python identifier from a value's `HasRepr` representation:
-    the `List ℕ` repr is rendered as underscore-joined decimal digits behind an
-    `"e_"` prefix. The suffix contains only digits and underscores, so the
-    `ValidName.Proof` lemmas apply unchanged. -/
 def Python.encodableName [HasRepr α] (enc : α) :
     Python.ValidName :=
   let s := String.intercalate "_" ((HasRepr.toRepr enc).map toString)

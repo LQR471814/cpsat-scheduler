@@ -11,8 +11,6 @@ namespace CpsatSolver
 class CpsatType (α : Type) [HasRepr α] where
   type : ℕ
 
-/-- Encode a tagged value as a `List ℕ`: the type tag as a leading element,
-    followed by the value's `HasRepr` representation. -/
 def CpsatType.encode [HasRepr α] [CpsatType α] (a : α) : ReprType :=
   CpsatType.type α :: HasRepr.toRepr a
 
@@ -36,10 +34,6 @@ structure CpsatID where
   vals : Finset ReprType
 deriving DecidableEq
 
-/-- Deterministic `List ℕ` encoding of an identity: sort the (finite) set of
-    per-component reprs into their canonical order (`List ℕ` has a
-    `LinearOrder`) and chunk-encode the result. Determinism follows from the
-    canonical sort; set-equality of `vals` yields identical encodings. -/
 def CpsatID.encode (e : CpsatID) : ReprType :=
   encodeChunks (e.vals.sort (· ≤ ·))
 
@@ -74,5 +68,8 @@ def Entity.of [HasRepr α] [CpsatType α]
 def Entity.encode [HasRepr α] [CpsatType α]
   (e : Entity α) : ReprType :=
   (CpsatID.of e.val {e.id}).encode
+
+instance : Ord CpsatID where
+  compare a b := compare a.encode b.encode
 
 end CpsatSolver

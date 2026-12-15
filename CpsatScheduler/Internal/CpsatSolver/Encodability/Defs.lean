@@ -42,4 +42,10 @@ theorem encodeChunks_inj : Function.Injective encodeChunks := by
       obtain ⟨hhead, htail⟩ := hsplit
       rw [hhead, ih htail]
 
+instance [HasRepr α] : Ord α where
+  compare a b :=
+    let a : List ℕ := HasRepr.toRepr a
+    let b : List ℕ := HasRepr.toRepr b
+    compare a b
+
 end CpsatSolver
