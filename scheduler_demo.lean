@@ -13,8 +13,8 @@ private def cTable : Constraints.CostDemand.Table :=
   Constraints.CostDemand.Table.ofPERT 3 (int 2) (int 5) (int 9) (int 220)
 
 private def addTask (model : CpsatSolver.Model.Raw α)
-    (label : String) (starts : NonemptyDomain)
-    (table : Constraints.CostDemand.Table) :
+  (label : String) (starts : NonemptyDomain)
+  (table : Constraints.CostDemand.Table) :
     CpsatSolver.Model.Raw (IntVar × IntVar × IntVar) :=
   let model := model.newIntVar starts (some s!"{label}_start")
   let start := model.result
@@ -28,7 +28,7 @@ private def addTask (model : CpsatSolver.Model.Raw α)
   model.withResult (start, demand, cost)
 
 private def addTaskInterval (model : CpsatSolver.Model.Raw α)
-    (label : String) (start demand : IntVar) :
+  (label : String) (start demand : IntVar) :
     CpsatSolver.Model.Raw Constraint.CumulativeItem :=
   Cumulative.addItem model (.var start) (.var demand) (some label)
 

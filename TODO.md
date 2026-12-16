@@ -21,7 +21,8 @@
       - Still some tasks have a minimum amount of time required to
         "get started" on them, this is another constraint which
         must be accounted for.
-   - [ ] Early biasing: A tiny cost for early completion.
+   - [ ] Early biasing: A tiny cost to bias tasks towards early
+     completion.
    - [ ] Complexity matching: A small cost for mismatched
      complexity and mental energy.
    - [ ] Additional location & time restrictions:
