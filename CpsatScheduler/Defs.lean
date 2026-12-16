@@ -13,9 +13,9 @@ structure Horizon where
   epoch : Std.Time.Timestamp
   /-- what duration the atomic unit (1) is in real time -/
   atomicDur : Std.Time.Duration
-  atomicDur_pos : atomicDur > 0 := by native_decide
+  atomicDur_pos : atomicDur > 0
   startTimes : CpsatSolver.Interval
-  startTimes_pos : startTimes.left ≥ (0 : ℤ) := by native_decide
+  startTimes_pos : startTimes.left ≥ (0 : ℤ)
 
 def Horizon.contains_interval (h : Horizon)
   (d : CpsatSolver.Interval) :=

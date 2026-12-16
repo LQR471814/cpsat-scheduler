@@ -16,6 +16,14 @@ public structure Model (α : Type) where
   tasks : Std.TreeMap ℕ (Task time)
   result : α
 
+public def Model.empty (time : TimeConfig) (result : α) : Model α := {
+  raw := Model.Raw.empty
+  lastTaskID := 0
+  tasks := Std.TreeMap.empty
+  time := time
+  result
+}
+
 @[expose] public def Model.units (m : Model α) :=
   m.time.units
 

@@ -4,6 +4,7 @@ public import CpsatScheduler.Internal.CpsatSolver.Unit.Set
 public meta import Mathlib.Data.Finset.Insert
 public meta import CpsatScheduler.Internal.CpsatSolver.Unit.Scale
 public meta import CpsatScheduler.Internal.CpsatSolver.Unit.Set
+public import Std.Time
 
 @[expose] public section
 
@@ -12,6 +13,8 @@ namespace CpsatScheduler.StandardUnits
 open CpsatSolver
 
 def atomic : Unit.Scale := Unit.Scale.of 1
+def atomicDuration : Std.Time.Duration :=
+  Std.Time.Duration.ofSeconds 0 |>.addMinutes 15
 abbrev fifteen_minute := atomic
 def four_hour := Unit.Scale.of (16*fifteen_minute.val)
 def day := Unit.Scale.of (24*four_hour.val)
@@ -28,7 +31,7 @@ def thirtytwo_year := Unit.Scale.of (32*year.val)
 def sixtyfour_year := Unit.Scale.of (64*year.val)
 
 def units : Unit.Set := {
-  fs := {
+  set := {
     atomic,
     four_hour,
     day,
@@ -47,6 +50,7 @@ def units : Unit.Set := {
   has_atomic := by native_decide
   divisibility := by native_decide
 }
+
 
 end CpsatScheduler.StandardUnits
 

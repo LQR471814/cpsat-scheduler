@@ -7,17 +7,17 @@ public import Mathlib.Data.Finset.Defs
 
 namespace CpsatSolver.Unit
 
-def Set.Divisibility (fs : Finset Scale) : Prop :=
-  ∀ a ∈ fs, ∀ b ∈ fs, b ≤ a → b.val ∣ a.val
+def Set.Divisibility (set : Finset Scale) : Prop :=
+  ∀ a ∈ set, ∀ b ∈ set, b ≤ a → b.val ∣ a.val
 
 instance (fs : Finset Scale) : Decidable (Set.Divisibility fs) := by
   unfold Set.Divisibility
   infer_instance
 
 structure Set where
-  fs : Finset Scale
-  has_atomic : Scale.atomic ∈ fs
-  divisibility : Set.Divisibility fs
+  set : Finset Scale
+  has_atomic : Scale.atomic ∈ set
+  divisibility : Set.Divisibility set
 deriving DecidableEq
 
 def Set.of
@@ -28,7 +28,7 @@ def Set.of
 
 def Set.atomic (_units : Set) : Scale := Scale.atomic
 
-abbrev Set.elem (s : Set) : Type := { x : Scale // x ∈ s.fs }
+abbrev Set.elem (s : Set) : Type := { x : Scale // x ∈ s.set }
 
 theorem Set.pos {S : Set} (e : S.elem) : e.val > (0 : ℤ) :=
   e.val.pos

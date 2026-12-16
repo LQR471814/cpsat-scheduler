@@ -107,6 +107,29 @@ theorem Timestamp.unixInt_lt_of_le {a b : Std.Time.Timestamp} (h : a ≤ b) :
     unixInt a ≤ unixInt b :=
   h
 
+def Horizon.ofStandardTime (start finish : Std.Time.Timestamp)
+  (atomicDur : Std.Time.Duration)
+  (in_order : start ≤ finish := by native_decide)
+  (atomicDur_pos : atomicDur > 0 := by native_decide)
+  (end_le_max :
+    (unixInt finish - unixInt start) / intDur atomicDur ≤ Int64.max := by native_decide) :
+    Horizon :=
+  let endTick := (unixInt finish - unixInt start) / intDur atomicDur
+  have hElapsed := Int.sub_nonneg.mpr (Timestamp.unixInt_lt_of_le in_order)
+  have hZero : intDur (0 : Std.Time.Duration) = 0 := by decide
+  have hStep : 0 < intDur atomicDur :=
+    hZero ▸ Duration.intDur_lt_of_lt atomicDur_pos
+  have hEnd : 0 ≤ endTick := Int.ediv_nonneg hElapsed (Int.le_of_lt hStep)
+  have hMin : Int64.min ≤ 0 := by decide
+  {
+    epoch := start
+    atomicDur := atomicDur
+    atomicDur_pos := atomicDur_pos
+    startTimes := Interval.of 0 endTick
+      (hl := by decide) (hr := ⟨Int.le_trans hMin hEnd, end_le_max⟩) (hlr := hEnd)
+    startTimes_pos := Int.le_refl 0
+  }
+
 theorem Horizon.toScheduleTime_val_mono
   (h : Horizon) (u : Unit.Scale) {a b : h.ValidTimestamp u}
   (hab : a.time ≥ b.time) :

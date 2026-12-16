@@ -69,7 +69,7 @@ def pack {P : TimeConfig} (model : Model.Raw α) (tasks : Array (Task P))
     (allocs : Array Alloc) (allocUnit : P.units.elem) :
     Except String (Model.Raw α) := do
   let mut model := model
-  for u in (Unit.Scale.sort P.units.fs).attach do
+  for u in (Unit.Scale.sort P.units.set).attach do
     let layer : P.units.elem := ⟨u.val, Unit.Scale.mem_sort u.val u.property⟩
     model ← packLayer model layer tasks (if layer = allocUnit then allocs else #[])
   return model
