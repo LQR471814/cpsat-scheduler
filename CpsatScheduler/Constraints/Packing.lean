@@ -1,7 +1,7 @@
 module
 
+public import CpsatScheduler.Defs
 public import CpsatScheduler.Constraints.Cumulative
-public import CpsatScheduler.Task
 
 public section
 
@@ -9,7 +9,7 @@ namespace CpsatScheduler.Constraints
 
 open CpsatSolver
 
-private def packLayer {P : TaskParams} (model : Model.Raw α)
+private def packLayer {P : TimeConfig} (model : Model.Raw α)
     (layer : P.units.elem) (tasks : Array (Task P))
     (allocs : Array Cumulative.Alloc) : Except String (Model.Raw α) := do
   let mut model := model
@@ -51,7 +51,7 @@ private def packLayer {P : TaskParams} (model : Model.Raw α)
     variant := .cumulative items (.const (layer.val : CpsatSolver.Int64))
   }
 
-def pack {P : TaskParams} (model : Model.Raw α) (tasks : Array (Task P))
+def pack {P : TimeConfig} (model : Model.Raw α) (tasks : Array (Task P))
     (allocs : Array Cumulative.Alloc) (allocUnit : P.units.elem) :
     Except String (Model.Raw α) := do
   let mut model := model
