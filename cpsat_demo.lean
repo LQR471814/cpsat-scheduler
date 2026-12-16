@@ -22,18 +22,23 @@ private def config : Schedule.Config := {
 }
 
 private def taskSpec (id : Nat) (label : String)
-    (scale : params.units.elem) (startDomain : NonemptyDomain)
-    (h : params.horizon.contains_interval startDomain.hull)
-    (optimistic mostLikely pessimistic : Nat) : Except String (TaskSpec params) := do
-  let some estimate := Stats.PERT.Estimate.of? optimistic mostLikely pessimistic
-    | throw s!"invalid order of PERT estimates for {label}"
+  (scale : params.units.elem) (startDomain : NonemptyDomain)
+  (in_horizon : params.horizon.contains_interval startDomain.hull)
+  (o e p : ℕ) (valid_pert : Stats.PERT.Estimate.Valid o e p :=
+    by native_decide) :
+    Except String (TaskSpec params) := do
+  let estimate := Stats.PERT.Estimate.of o e p valid_pert
   let units : Int := estimate.roundUp
   let demand ← if fits : CpsatSolver.Int64.Nonoverflow units then
     .ok (CpsatSolver.Int64.of units fits)
   else
     .error s!"demand overflows for {label}"
   pure {
-    id, label := some label, scale, startDomain, startInHorizon := h
+    id
+    scale
+    startDomain
+    label := some label
+    startInHorizon := in_horizon
     costDomain := NonemptyDomain.singleton (int 0)
     costDemand := #[⟨demand, int 0⟩]
   }
@@ -110,4 +115,3 @@ def main : IO Unit := do
   finally
     py.child.kill
     let _ ← py.child.wait
-    pure ()

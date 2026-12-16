@@ -26,7 +26,7 @@ private structure RawSolveStatus where
 deriving Lean.FromJson
 
 private structure RawSolveAssignment where
-  ints : Std.TreeMap String Int
+  ints : Std.TreeMap String ℤ
   bools : Std.TreeMap String Bool
   solver_objective : Lean.JsonNumber
 deriving Lean.FromJson

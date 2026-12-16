@@ -1,4 +1,9 @@
-import CpsatScheduler.Schedule.Conversion
+module
+
+public import CpsatScheduler.Schedule.Conversion
+import Std.Time.DateTime.Timestamp
+
+public section
 
 namespace CpsatScheduler.Schedule
 

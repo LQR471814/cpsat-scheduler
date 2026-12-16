@@ -1,1 +1,3 @@
-import CpsatScheduler.Schedule.Events
+module
+
+public import CpsatScheduler.Schedule.Events

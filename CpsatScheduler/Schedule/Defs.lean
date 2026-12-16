@@ -1,7 +1,11 @@
+module
+
 import Std.Time
 import Mathlib.Algebra.Order.Ring.Defs
 
-import CpsatScheduler.Task
+public import CpsatScheduler.Task
+
+@[expose] public section
 
 namespace CpsatScheduler.Schedule
 

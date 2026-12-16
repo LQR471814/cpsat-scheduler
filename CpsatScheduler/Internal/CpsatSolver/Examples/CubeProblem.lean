@@ -43,16 +43,20 @@ def main : IO Unit := do
   let py ← Python.DaemonProcess.spawn {
     path := ".venv/bin/python3"
   } #[]
-  let solution ← solveCube py
-    |> EIO.toIO (fun err => IO.Error.mkOtherError 1 err)
-  match solution with
-  | .unknown => IO.println s!"unknown!"
-  | .infeasible => IO.println s!"infeasible!"
-  | .modelInvalid => IO.println s!"model invalid!"
-  | .feasible solution | .optimal solution =>
-    IO.println "solution";
-    IO.println s!"objective value: {solution.objectiveValue}"
-    IO.println s!"x: {solution.ints.get? 1}"
-    IO.println s!"y: {solution.ints.get? 2}"
-    IO.println s!"z: {solution.ints.get? 3}"
+  try
+    let solution ← solveCube py
+      |> EIO.toIO (fun err => IO.Error.mkOtherError 1 err)
+    match solution with
+    | .unknown => IO.println s!"unknown!"
+    | .infeasible => IO.println s!"infeasible!"
+    | .modelInvalid => IO.println s!"model invalid!"
+    | .feasible solution | .optimal solution =>
+      IO.println "solution";
+      IO.println s!"objective value: {solution.objectiveValue}"
+      IO.println s!"x: {solution.ints.get? 1}"
+      IO.println s!"y: {solution.ints.get? 2}"
+      IO.println s!"z: {solution.ints.get? 3}"
+  finally
+    py.child.kill
+    let _ ← py.child.wait
 

@@ -11,7 +11,7 @@ namespace CpsatScheduler.Build
 open CpsatSolver
 
 structure TaskSpec (P : TaskParams) where
-  id : Nat
+  id : ℕ
   label : Option String := none
   scale : P.units.elem
   startDomain : NonemptyDomain
@@ -20,12 +20,12 @@ structure TaskSpec (P : TaskParams) where
   costDemand : Array Constraints.CostDemand.Point
 
 structure Prerequisite where
-  predecessor : Nat
-  successor : Nat
+  predecessor : ℕ
+  successor : ℕ
 
 structure Containment where
-  child : Nat
-  parent : Nat
+  child : ℕ
+  parent : ℕ
 
 structure Spec (P : TaskParams) where
   tasks : Array (TaskSpec P)
@@ -39,12 +39,12 @@ structure BuiltSchedule (P : TaskParams) where
   tasks : Array (Task P)
 
 structure TaskAssignment where
-  id : Nat
+  id : ℕ
   label : Option String
   scale : Unit.Scale
   start : CpsatSolver.Int64
-  demand : Int
-  cost : Int
+  demand : ℤ
+  cost : ℤ
 
 def assignments (built : BuiltSchedule P) (result : SolveResult) :
     Except String (Array TaskAssignment) :=
@@ -121,7 +121,7 @@ private def contained (child parent : Task P) :
 def buildModel (spec : Spec P) : Except String (BuiltSchedule P) := do
   let mut model := Model.Raw.empty
   let mut tasks := #[]
-  let mut byId : Std.TreeMap Nat (Task P) := {}
+  let mut byId : Std.TreeMap ℕ (Task P) := {}
   for input in spec.tasks do
     if byId.contains input.id then
       throw s!"duplicate task ID {input.id}"
@@ -129,7 +129,7 @@ def buildModel (spec : Spec P) : Except String (BuiltSchedule P) := do
     tasks := tasks.push next.result
     byId := byId.insert input.id next.result
     model := next.withResult ()
-  let find (id : Nat) := match byId.get? id with
+  let find (id : ℕ) := match byId.get? id with
     | some task => .ok task
     | none => .error s!"unknown task ID {id} in relationship"
   for edge in spec.prerequisites do

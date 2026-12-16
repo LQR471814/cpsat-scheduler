@@ -9,13 +9,13 @@ public section
 namespace CpsatSolver
 
 structure IntVar where
-  id : Nat
+  id : ℕ
   label : Option String := none
   domain : NonemptyDomain
 deriving DecidableEq
 
 structure BoolVar where
-  id : Nat
+  id : ℕ
   label : Option String := none
 deriving DecidableEq
 
@@ -73,7 +73,7 @@ deriving DecidableEq
 
 /-- Half-open interval `[start, start + size)`. -/
 structure FixedSizeIntervalVar where
-  id : Nat
+  id : ℕ
   start : LinearExpr
   size : Int64
   size_nonneg : (0 : ℤ) ≤ size

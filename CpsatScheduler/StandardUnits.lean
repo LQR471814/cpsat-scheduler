@@ -1,4 +1,11 @@
-import CpsatScheduler.Internal.CpsatSolver.Unit.Set
+module
+
+public import CpsatScheduler.Internal.CpsatSolver.Unit.Set
+public meta import Mathlib.Data.Finset.Insert
+public meta import CpsatScheduler.Internal.CpsatSolver.Unit.Scale
+public meta import CpsatScheduler.Internal.CpsatSolver.Unit.Set
+
+@[expose] public section
 
 namespace CpsatScheduler.StandardUnits
 

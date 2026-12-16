@@ -7,7 +7,7 @@ public import CpsatScheduler.Internal.CpsatSolver.RefVars
 namespace CpsatSolver
 
 structure Model.Raw (α : Type) where
-  counter : Nat
+  counter : ℕ
   ints : Finset IntVar
   bools : Finset BoolVar
   intervals : Finset FixedSizeIntervalVar

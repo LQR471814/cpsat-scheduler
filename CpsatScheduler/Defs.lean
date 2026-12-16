@@ -6,31 +6,6 @@ public section
 
 namespace CpsatScheduler
 
--- we can use decl_name% (Lean.Name.hash.toNat) for ID
--- we can also use global macro
-
--- - unique Nat identity not necessary for all entities
--- - entity already somewhat identified by value:
---     type
---     deps
---     settings
---
--- ex. constraint does not need ID, reasonably speaking, two constraints with
--- the exact same contents and enforcement does not need to be duplicated
---
--- objective/linearexpr have same reasoning
-
--- sorting of objects may be taken care of by simply defining a deterministic
--- method of getting a Nat from any entity
-
--- the problem is that variables may be constructed dynamically based on
--- runtime factors
-
--- to predict how many variables will be constructed requires runtime knowledge?
-
-
-
-
 structure Horizon where
   -- closed interval of possible start times
   start_times : CpsatSolver.Interval

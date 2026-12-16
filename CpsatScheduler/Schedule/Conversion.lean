@@ -1,15 +1,26 @@
-import CpsatScheduler.Schedule.Defs
+module
+
+public import CpsatScheduler.Schedule.Defs
+
+import all Std.Time.Duration
+import all Std.Time.DateTime.Timestamp
+import Std.Time.Internal.UnitVal
+
+@[expose] public section
 
 namespace CpsatScheduler.Schedule
 
 open CpsatScheduler
 open CpsatSolver
 
-private abbrev unixInt (t : Std.Time.Timestamp) :=
+abbrev unixInt (t : Std.Time.Timestamp) :=
   t.toNanosecondsSinceUnixEpoch.toInt
 
-private abbrev intDur (d : Std.Time.Duration) :=
+abbrev intDur (d : Std.Time.Duration) :=
   d.toNanoseconds.toInt
+
+private theorem atomicDur_pos (c : Config) : 0 < intDur c.atomicDur :=
+  c.atomic_dur_pos
 
 theorem Time.nonoverflow (t : Time) :
     CpsatSolver.Int64.Nonoverflow t.val := by
@@ -25,7 +36,7 @@ def Config.NonnegStandardTime (c : Config)
   (unixInt t) - (unixInt c.reference) ≥ 0
 
 def Config.ScheduleTimeLeMax (c : Config)
-      (t : Std.Time.Timestamp) (u : Unit.Scale) : Prop :=
+    (t : Std.Time.Timestamp) (u : Unit.Scale) : Prop :=
   ((unixInt t) - (unixInt c.reference)) /
     (u.val * (intDur c.atomicDur)) ≤ Int64.max
 
@@ -40,7 +51,7 @@ def Config.toScheduleTime
   let blocksize := u.val * (intDur c.atomicDur)
   have blocksize_pos : blocksize > 0 := by
     unfold blocksize
-    have h1 : intDur c.atomicDur > 0 := c.atomic_dur_pos
+    have h1 := atomicDur_pos c
     have h2 : (0 : ℤ) < u.val := by exact_mod_cast u.pos
     exact mul_pos h2 h1
   let schedule_time := dur_since_ref / blocksize
@@ -79,7 +90,7 @@ def Config.toScheduleDuration (c : Config) (d : Std.Time.Duration)
       apply Int.ediv_nonneg
       · apply Int.ediv_nonneg
         · exact nonneg_dur
-        · exact Int.le_of_lt c.atomic_dur_pos
+        · exact Int.le_of_lt (atomicDur_pos c)
       · exact Int.le_of_lt u.pos
     le_max := div_safe
   }
@@ -110,7 +121,7 @@ theorem Config.toScheduleTime_val_mono
   {na nb da db} :
     (c.toScheduleTime a u na da).val ≥ (c.toScheduleTime b u nb db).val := by
   apply Int.ediv_le_ediv
-  · have h1 : intDur c.atomicDur > 0 := c.atomic_dur_pos
+  · have h1 := atomicDur_pos c
     have h2 : (0 : ℤ) < u.val := by exact_mod_cast u.pos
     exact mul_pos h2 h1
   · exact Int.sub_le_sub_right (Timestamp.unixInt_lt_of_le hab) _
@@ -128,7 +139,7 @@ theorem Config.toScheduleDuration_val_mono
   {na nb da db} :
     (c.toScheduleDuration a u na da).val ≥ (c.toScheduleDuration b u nb db).val := by
   apply Int.ediv_le_ediv (by exact_mod_cast u.pos)
-  apply Int.ediv_le_ediv c.atomic_dur_pos
+  apply Int.ediv_le_ediv (atomicDur_pos c)
   exact Duration.intDur_lt_of_le hab
 
 theorem Config.toScheduleDuration_val_anti
