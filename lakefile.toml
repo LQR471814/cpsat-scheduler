@@ -24,3 +24,8 @@ name = "CpsatScheduler"
 [[lean_exe]]
 name = "cpsat_demo"
 root = "cpsat_demo"
+
+[[lean_exe]]
+name = "cube_problem"
+srcDir = "CpsatScheduler/Internal/CpsatSolver/Examples"
+root = "CubeProblem"
