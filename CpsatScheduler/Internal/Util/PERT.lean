@@ -17,7 +17,7 @@ public structure Distr where
 deriving DecidableEq
 
 public def Distr.mean (d : Distr) : Float :=
-  d.opt + 4 * d.exp + d.pes
+  (d.opt + 4 * d.exp + d.pes) / 6
 
 def Distr.a (d : Distr) : Float := d.opt
 def Distr.b (d : Distr) : Float := d.pes
@@ -49,7 +49,7 @@ def Distr.cdf (d : Distr) (x : Float) : Float :=
   else
     1
 
-def Distr.ppf (d : Distr) (p : Float) : Float :=
+public def Distr.ppf (d : Distr) (p : Float) : Float :=
   let a := d.opt
   let b := d.pes
   let c := d.mean

@@ -22,10 +22,9 @@ rev = "v4.36.0"
 name = "CpsatScheduler"
 
 [[lean_exe]]
-name = "cpsat_demo"
-root = "cpsat_demo"
+name = "scheduler_demo"
+root = "scheduler_demo"
 
 [[lean_exe]]
-name = "cube_problem"
-srcDir = "CpsatScheduler/Internal/CpsatSolver/Examples"
-root = "CubeProblem"
+name = "solver_demo"
+root = "solver_demo"
