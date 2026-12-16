@@ -1,5 +1,3 @@
-import Mathlib.Tactic.ApplyFun
-
 import CpsatScheduler.Schedule.Conversion
 
 namespace CpsatScheduler.Schedule
@@ -22,7 +20,7 @@ def Event.mapOverUnits (e : Event) (c : Config)
     if remaining = 0 then
       List.nil
     else
-      let i := finish.val - start.val - remaining
+      let i := finish.val - remaining
       let cur := map {
         val := i
         unit := u
@@ -34,21 +32,21 @@ def Event.mapOverUnits (e : Event) (c : Config)
           have finish_nonneg : finish.val - start.val ≥ 0 := by
             apply Int.sub_nonneg.mpr
             exact finish_ge_start
-          apply Int.sub_nonneg.mpr
-          rw [← Int.toNat_of_nonneg finish_nonneg]
-          exact_mod_cast rem_in_range
+          have h : (remaining : ℤ) ≤ (finish.val - start.val).toNat :=
+            Int.ofNat_le.mpr rem_in_range
+          rw [Int.toNat_of_nonneg finish_nonneg] at h
+          have := start.nonneg
+          omega
         le_max := by
           unfold i
-          have h1 : finish.val - start.val - (remaining : ℤ) ≤ finish.val - start.val :=
+          have h1 : finish.val - (remaining : ℤ) ≤ finish.val :=
             Int.sub_le_self _ (Int.natCast_nonneg remaining)
-          have h2 : finish.val - start.val ≤ finish.val :=
-            Int.sub_le_self _ start.nonneg
-          exact Int.le_trans (Int.le_trans h1 h2) finish.le_max
+          exact Int.le_trans h1 finish.le_max
       }
       let next := iter (remaining - 1)
         (Nat.le_trans (Nat.sub_le remaining 1) rem_in_range)
       cur :: next
-  iter (finish.val - start.val).toNat
+  iter (finish.val - start.val).toNat (Nat.le_refl _)
 
 end CpsatScheduler.Schedule
 

@@ -1,4 +1,8 @@
-import CpsatScheduler.Internal.CpsatSolver
+module
+
+public import CpsatScheduler.Internal.CpsatSolver
+
+public section
 
 namespace CpsatScheduler
 
@@ -38,7 +42,7 @@ def Horizon.of
     Horizon :=
   ⟨start_times, start_pos⟩
 
-def Horizon.contains_interval (h : Horizon) (d : CpsatSolver.Interval) :=
+@[expose] def Horizon.contains_interval (h : Horizon) (d : CpsatSolver.Interval) :=
   d ⊆ h.start_times
 
 def Horizon.start (h : Horizon) := h.start_times.left

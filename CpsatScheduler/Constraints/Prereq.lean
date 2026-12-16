@@ -1,4 +1,8 @@
-import CpsatScheduler.Internal.CpsatSolver.LinearExpr
+module
+
+public import CpsatScheduler.Internal.CpsatSolver.LinearExpr
+
+public section
 
 namespace CpsatScheduler.Constraints
 
@@ -11,14 +15,11 @@ def prerequisite (succ pred : IntVar)
     BoundedLinearExpr :=
   let succE := LinearExpr.var succ
   let predE := LinearExpr.var pred
-  let one : LinearExpr _ :=
+  let one : LinearExpr :=
     LinearExpr.const (Int64.of 1)
   let predEnd := LinearExpr.add predE one nonoverflow
   {
     rel := .gte
-    leftInterval := succ.domainHull
-    rightInterval := pred.domainHull.add
-      (Interval.ofValue (Int64.of 1)) nonoverflow
     left := succE
     right := predEnd
   }

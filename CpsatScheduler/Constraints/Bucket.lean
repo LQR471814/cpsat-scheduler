@@ -1,4 +1,8 @@
-import CpsatScheduler.Internal.CpsatSolver.LinearExpr
+module
+
+public import CpsatScheduler.Internal.CpsatSolver.LinearExpr
+
+public section
 
 namespace CpsatScheduler.Constraints
 
@@ -19,19 +23,15 @@ def bucketContainedIn
     BoundedLinearExpr × BoundedLinearExpr :=
   let childE := LinearExpr.var child
   let parentE := LinearExpr.var parent
-  let one : LinearExpr _ := LinearExpr.const (CpsatSolver.Int64.of 1)
+  let one : LinearExpr := LinearExpr.const (CpsatSolver.Int64.of 1)
   {
     fst := {
       rel := .gte
-      leftInterval := _
-      rightInterval := _
       left := childE
       right := LinearExpr.mul parentE ratio mul₁
     },
     snd := {
       rel := .lte
-      leftInterval := _
-      rightInterval := _
       left := LinearExpr.add childE one addChild
       right := LinearExpr.mul (LinearExpr.add parentE one add₁) ratio mul₂
     }

@@ -1,6 +1,6 @@
 module
 
-public import CpsatScheduler.Internal.CpsatSolver.Model
+public import CpsatScheduler.Internal.CpsatSolver.Solver
 public import CpsatScheduler.Internal.CpsatSolver.LinearExpr
 public meta import CpsatScheduler.Internal.CpsatSolver.LinearExpr
 public meta import CpsatScheduler.Internal.CpsatSolver.Model
@@ -32,9 +32,10 @@ def cubeBuilder : Model.Raw (IntVar × IntVar × IntVar) :=
   let m := m.setObjective (.maximize sum)
   m.withResult (x, y, z)
 
-def solve : EIO String Unit := do
+public def solveCube (py : Python.DaemonProcess) : EIO String SolveStatus := do
   let model ← cubeBuilder.finalize?
     |> EIO.ofExcept
+  model.solve py
 
 
 end CpsatSolver

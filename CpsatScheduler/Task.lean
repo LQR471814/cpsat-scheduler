@@ -1,5 +1,9 @@
-import CpsatScheduler.Defs
-import CpsatScheduler.Internal.CpsatSolver.Domain.Defs
+module
+
+public import CpsatScheduler.Defs
+public import CpsatScheduler.Internal.CpsatSolver.Domain.Defs
+
+public section
 
 namespace CpsatScheduler
 
@@ -8,31 +12,21 @@ open CpsatSolver
 def Task.unit (task : Task S) :=
   task.start.scale
 
-def Task.demandDomain (task : Task S) :=
+def demandDomainFor (unit : Unit.Scale) :=
   (NonemptyDomain.interval
-    (CpsatSolver.Interval.of 0 task.unit.val
+    (CpsatSolver.Interval.of 0 unit.val
       (hl := by native_decide)
-      (hr := task.unit.val.nonoverflow)
-      (hlr := Int.le_of_lt task.unit.val.pos)))
+      (hr := unit.nonoverflow)
+      (hlr := Int.le_of_lt unit.pos)))
 
-def Task.MemDemandInterval (task : Task S) (x : ℤ) : Prop :=
-  have h : 0 < (Task.demandDomain task).domain.intervals.length :=
-    (Task.demandDomain task).domain.interval_size rfl
-  ((Task.demandDomain task).domain.intervals[0]'h).mem x
+def Task.demandDomain (task : Task S) :=
+  demandDomainFor task.unit.val
 
-instance : Decidable (Task.MemDemandInterval T x) := by
-  dsimp [
-    Task.MemDemandInterval,
-    Task.demandDomain,
-    NonemptyDomain.interval,
-    Domain.interval,
-    GetElem.getElem,
-    Interval.mem
-  ]
-  if h : 0 ≤ x ∧ x ≤ T.unit.val then
-    exact Decidable.isTrue h
-  else
-    exact Decidable.isFalse h
+@[expose] def Task.MemDemandInterval (task : Task S) (x : ℤ) : Prop :=
+  0 ≤ x ∧ x ≤ task.unit.val
+
+instance {S : TaskParams} (T : Task S) (x : ℤ) : Decidable (Task.MemDemandInterval T x) :=
+  (inferInstance : Decidable (0 ≤ x ∧ x ≤ T.unit.val))
 
 def Task.MemDemand (task : Task S) (x : ℤ) : Prop :=
   x ∈ (Task.demandDomain task).domain
@@ -40,36 +34,17 @@ def Task.MemDemand (task : Task S) (x : ℤ) : Prop :=
 theorem Task.mem_demand_domain (task : Task S) (x : ℤ)
   : Task.MemDemandInterval task x ↔ Task.MemDemand task x
   := by
-    constructor
-    · intro h
-      let d := (Task.demandDomain task).domain
-      change x ∈ d
-      dsimp [Membership.mem]
-      let w := d.intervals[0]'(d.interval_size (Eq.refl d))
-      exists w
-      constructor
-      · exact List.mem_of_getElem (a := w) rfl
-      · exact h
-    · intro h
-      dsimp [Task.MemDemandInterval, Task.demandDomain,
-        NonemptyDomain.interval, Domain.interval, GetElem.getElem, Interval.mem]
-      let d := (Task.demandDomain task).domain
-      let fst_intv := d.intervals[0]'(d.interval_size (Eq.refl d))
-      dsimp [Task.MemDemand, Membership.mem] at h
-      cases h
-      rename_i w h
-      cases h
-      rename_i w_mem_intervals x_mem_w
-      apply List.eq_of_mem_singleton at w_mem_intervals
-      rw [w_mem_intervals] at x_mem_w
-      dsimp [Interval.mem] at x_mem_w
-      exact x_mem_w
+    unfold Task.MemDemandInterval Task.MemDemand Task.demandDomain demandDomainFor
+    rw [show (NonemptyDomain.interval _).domain = Domain.interval _ from rfl,
+      Domain.mem_interval]
+    change (0 ≤ x ∧ x ≤ task.unit.val) ↔ (0 ≤ x ∧ x ≤ task.unit.val)
+    rfl
 
 theorem Task.memDemand_iff (task : Task S) (x : ℤ) :
     Task.MemDemand task x ↔ 0 ≤ x ∧ x ≤ task.unit.val :=
   (Task.mem_demand_domain task x).symm
 
-instance : Decidable (Task.MemDemand T x) :=
+instance {S : TaskParams} (T : Task S) (x : ℤ) : Decidable (Task.MemDemand T x) :=
   if h : Task.MemDemandInterval T x then
     Decidable.isTrue ((Task.mem_demand_domain T x).mp
       h)

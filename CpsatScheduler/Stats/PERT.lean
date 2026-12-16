@@ -1,8 +1,10 @@
-import CpsatScheduler.Internal.Python.Basic
-import CpsatScheduler.Internal.Python.Runtime
+module
 
-import Mathlib.Data.Rat.Defs
-import Mathlib.Algebra.Order.Star.Rat
+public import CpsatScheduler.Internal.Python.Runtime
+
+import Lean.Data.Json.Basic
+
+public section
 
 namespace Stats.PERT
 
@@ -48,18 +50,14 @@ def init (py : Python.DaemonProcess) : IO Unit :=
 
 private def evalDemands (py : Python.DaemonProcess) (opt exp pes : Float)
   (probs : Array Float) :
-    IO (Except String (Array Float)) := do
-  let result ← py.execWithJson
+    EIO String (Array Float) := do
+  let json ← py.execWithJson
     (Python.Script.serializeJson
       (demandExpr opt exp pes probs))
-  pure do
-    let json ← result |> .mapError (s!"py.execWithJson: {·}")
-    let arr ← match json with
-      | .arr arr => .ok arr
-      | _ => .error "Expected JSON array."
-    arr.mapM (fun el => match el with
-      | .num n => Except.ok n.toFloat
-      | _ => Except.error "Expected JSON float for array element.")
+  let arr ← json.getArr? |> EIO.ofExcept
+  arr.mapM fun el => do
+    let n ← el.getNum? |> EIO.ofExcept
+    pure n.toFloat
 
 private def expCost (cost prob : Float) : Float :=
   -- probability of non completion * total cost
@@ -76,17 +74,15 @@ deriving DecidableEq
 def costDemandPairs (py : Python.DaemonProcess)
   (opt exp pes cost : Float)
   (probs : Array Float) :
-    IO (Except String (Array CostDemandPair)) := do
-  let costs := evalCosts cost probs
-  let demands ← evalDemands py opt exp pes probs
-  pure do
-    let demands ← demands |> .mapError (s!"evalDemands: {·}")
-    if h : demands.size ≠ costs.size then
-      Except.error "Demands array size ≠ cost array size"
+    IO (Except String (Array CostDemandPair)) :=
+  EIO.toIO' do
+    let costs := evalCosts cost probs
+    let demands ← evalDemands py opt exp pes probs
+    if h : demands.size = costs.size then
+      pure ((Array.finRange demands.size).map
+        (fun i => { demand := demands[i], cost := costs[i]'(h ▸ i.isLt) }))
     else
-      Except.ok ((Array.finRange demands.size).map
-        (fun i =>
-          { demand := demands[i], cost := costs[i] }))
+      throw "Demands array size ≠ cost array size"
 
 namespace Distribute
 

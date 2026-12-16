@@ -1,8 +1,12 @@
-import CpsatScheduler.Internal.CpsatSolver
-import CpsatScheduler.Defs
-import CpsatScheduler.Task
+module
+
+public import CpsatScheduler.Internal.CpsatSolver
+public import CpsatScheduler.Defs
+public import CpsatScheduler.Task
 
 import Mathlib.Tactic.IntervalCases
+
+public section
 
 namespace CpsatScheduler.Constraints.CostDemand
 
@@ -13,7 +17,7 @@ structure Point where
   encodedCost : CpsatSolver.Int64
 deriving DecidableEq
 
-def PointsInDomain (points : Array Point)
+@[expose] def PointsInDomain (points : Array Point)
   (demand cost : Domain) : Prop :=
     ∀ p ∈ points,
       ((p.timeDemanded.val : ℤ) ∈ demand) ∧
@@ -26,9 +30,7 @@ structure Table (demand cost : Domain) where
 
 def Point.toVector (p : Point) :
     Vector CpsatSolver.Int64 2 :=
-  Vector.mk
-    #[ p.timeDemanded, p.encodedCost ]
-    (by exact Nat.two_eq_digitChar.mp rfl)
+  #v[p.timeDemanded, p.encodedCost]
 
 instance (points : Array Point) (demand costDom : Domain) :
     Decidable (PointsInDomain points demand costDom) := by
@@ -45,18 +47,14 @@ def Table.ofPoints? (demand cost : Domain)
     none
 
 def Table.constrain
-  (id : EntityID)
   (task : Task S)
   (table : Table
     task.demand.domain
     task.cost.domain)
   (enforcement : Constraint.Enforcement) :
     Constraint :=
-  let targetVars := Vector.mk
-    #[task.demand, task.cost]
-    (by exact Nat.add_zero ([task.cost].length + 1))
+  let targetVars := #v[task.demand, task.cost]
   {
-    id := id
     variant := (.allowed_assignments (n := 2)
       targetVars
       (table.points.map (fun p => Point.toVector p))

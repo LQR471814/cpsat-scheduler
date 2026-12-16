@@ -6,14 +6,14 @@ public section
 
 namespace CpsatSolver.LinearExpr
 
-def var (value : IntVar) : LinearExpr :=
+@[expose] def var (value : IntVar) : LinearExpr :=
   {
     raw := .fromVar value
     interval := value.domainHull
     proof := LinearExpr.Proof.fromVar value
   }
 
-def const (value : Int64) : LinearExpr :=
+@[expose] def const (value : Int64) : LinearExpr :=
   {
     raw := .fromConst value
     interval := Interval.ofValue value
@@ -40,7 +40,7 @@ def mul (a : LinearExpr) (v : Int64)
     proof := LinearExpr.Proof.fromMulConst v a.proof h
   }
 
-def add (l r : LinearExpr)
+@[expose] def add (l r : LinearExpr)
   (h : Interval.Nonoverflow.Add l.interval r.interval :=
     by native_decide) :
     LinearExpr :=

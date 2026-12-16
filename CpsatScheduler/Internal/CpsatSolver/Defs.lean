@@ -29,7 +29,7 @@ structure UnitAwareIntVar (us : Unit.Set) where
   scale : us.elem
 deriving DecidableEq
 
-def IntVar.domainHull (i : IntVar) : Interval :=
+@[expose] def IntVar.domainHull (i : IntVar) : Interval :=
   i.domain.hull
 
 inductive LinearExpr.Raw where

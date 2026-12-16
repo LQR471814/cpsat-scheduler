@@ -1,48 +1,25 @@
-import CpsatScheduler.Internal.CpsatSolver.Model
-import CpsatScheduler.Internal.CpsatSolver.LinearExpr
+module
+
+public import CpsatScheduler.Internal.CpsatSolver.Model
+public import CpsatScheduler.Internal.CpsatSolver.LinearExpr
+
+public section
 
 namespace CpsatScheduler.Constraints.Cumulative
+
+open CpsatSolver
 
 structure Alloc where
   bucket : CpsatSolver.Int64
   value : CpsatSolver.Int64
 
-def itemOf
-  (intervalID : CpsatSolver.EntityID)
-  (input : Alloc)
-  (label : Option String := none) :
-    Constraint.CumulativeItem :=
-  let startExpr := CpsatSolver.LinearExpr.const input.bucket
-  let interval : CpsatSolver.FixedSizeIntervalVar := {
-    id := intervalID
-    label := label
-    startInterval := CpsatSolver.Interval.ofValue input.bucket
-    start := startExpr
-    size := CpsatSolver.Int64.of 1
-    size_nonneg := by native_decide
-  }
-  let demandExpr := CpsatSolver.LinearExpr.const input.value
-  {
-    interval := interval
-    demand := demandExpr.wrapInterval
-  }
+def addItem (model : Model.Raw α) (start demand : LinearExpr)
+    (label : Option String := none) : Model.Raw Constraint.CumulativeItem :=
+  let next := model.newFixedSizeIntervalVar start (int 1) (label := label)
+  next.withResult { interval := next.result, demand }
 
-def constraint
-  (id : CpsatSolver.EntityID)
-  (allocs : Array Alloc)
-  (capacity : CpsatSolver.LinearExpr.WithInterval)
-  (enforcement : CpsatSolver.Constraint.Enforcement)
-  (label : Option String := none) :
-    CpsatSolver.Constraint :=
-  let items := allocs.zipIdx.map
-    (fun (item, idx) =>
-      let label := label.map (fun p => s!"{p}_intv_{id + idx}")
-      itemOf id item label)
-  {
-    id := id
-    label := label
-    enforcement := enforcement
-    variant := .cumulative items capacity
-  }
+def addAlloc (model : Model.Raw α) (alloc : Alloc) :
+    Model.Raw Constraint.CumulativeItem :=
+  addItem model (.const alloc.bucket) (.const alloc.value)
 
 end CpsatScheduler.Constraints.Cumulative

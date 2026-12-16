@@ -1,117 +1,113 @@
 import CpsatScheduler
+import CpsatScheduler.Schedule
+import CpsatScheduler.Stats.PERT
+import Lean.Data.Json
 
-import Std.Time
+open CpsatScheduler CpsatScheduler.Build CpsatSolver Std.Time Lean
 
-open CpsatScheduler
-open CpsatScheduler.Schedule
-open CpsatScheduler.Build
-open CpsatSolver
-open Std.Time
+private def scale2 := CpsatSolver.Unit.Scale.of 2
+private def scale4 := CpsatSolver.Unit.Scale.of 4
+private def scale8 := CpsatSolver.Unit.Scale.of 8
+private def scale16 := CpsatSolver.Unit.Scale.of 16
 
-def runtime : Python.Runtime := { path := ".venv/bin/python3" }
-
-def atomic : UnitScale := UnitScale.mk 1
-def unit2 : UnitScale := UnitScale.mk 2
-def unit4 : UnitScale := UnitScale.mk 4
-def unit8 : UnitScale := UnitScale.mk 8
-def unit16 : UnitScale := UnitScale.mk 16
-def units : CpsatScheduler.Units := CpsatScheduler.Units.of {
-  atomic,
-  unit2,
-  unit4,
-  unit8,
-  unit16
+private def params : TaskParams := {
+  horizon := Horizon.of (Interval.of 0 32)
+  units := CpsatSolver.Unit.Set.of {CpsatSolver.Unit.Scale.atomic, scale2, scale4, scale8, scale16}
 }
 
-def horizon : Horizon := Horizon.ofDateTime
-  (epoch := datetime("2026-01-01T00:00:00"))
-  (start := datetime("2026-01-01T00:00:00"))
-  («end» := datetime("2026-01-01T04:00:00"))
-  900
-
-def scales := Timescales.mk units horizon
-
-def sched : ScheduleMap :=
-  ScheduleMap.ofDateTime scales (epoch := datetime("2026-01-01T00:00:00")) (atomicSec := 900)
-
-def blockedAllocs : List Alloc :=
-  sched.quantizeEventDateTime datetime("2026-01-01T01:30:00") datetime("2026-01-01T01:45:00") unit4
-
-def pertSteps : Array Float := Stats.PERT.Distribute.cubic 3
-
-def taskA : Task scales :=
-  sched.task (Subtype.mk unit4 (by native_decide))
-    (startAfter := datetime("2026-01-01T00:00:00"))
-    (startBefore := datetime("2026-01-01T02:45:00"))
-    (label := some "task_a")
-
-def taskB : Task scales :=
-  sched.task (Subtype.mk unit8 (by native_decide))
-    (startAfter := datetime("2026-01-01T00:00:00"))
-    (startBefore := datetime("2026-01-01T01:00:00"))
-    (label := some "task_b")
-
-def taskC : Task scales :=
-  sched.task (Subtype.mk unit16 (by native_decide))
-    (startAfter := datetime("2026-01-01T00:00:00"))
-    (startBefore := datetime("2026-01-01T01:00:00"))
-    (label := some "task_c")
-
-def taskAConfig : PERT.TaskConfig scales := {
-  task := taskA
-  cost := PERT.Cost.of 1000
-  demand := { opt := int 1, exp := int 2, pes := int 4, valid := by native_decide }
-  steps := pertSteps
+private def config : Schedule.Config := {
+  reference := Timestamp.ofSecondsSinceUnixEpoch 1767225600
+  atomicDur := Duration.ofSeconds 900
+  atomic_dur_pos := by native_decide
 }
 
-def taskBConfig : PERT.TaskConfig scales := {
-  task := taskB
-  cost := PERT.Cost.of 1000
-  demand := { opt := int 2, exp := int 3, pes := int 8, valid := by native_decide }
-  steps := pertSteps
-}
-
-def taskCConfig : PERT.TaskConfig scales := {
-  task := taskC
-  cost := PERT.Cost.of 1000
-  demand := { opt := int 3, exp := int 5, pes := int 9, valid := by native_decide }
-  steps := pertSteps
-}
-
-def spec (py : Python.DaemonProcess) : Registrar (BuildSpec scales) := do
-  let a ← register py taskAConfig
-  let b ← register py taskBConfig
-  let c ← register py taskCConfig
+private def taskSpec (py : Python.DaemonProcess) (id : Nat) (label : String)
+    (scale : params.units.elem) (startDomain : NonemptyDomain)
+    (h : params.horizon.contains_interval startDomain.hull)
+    (optimistic expected pessimistic : Float) : EIO String (TaskSpec params) := do
+  let result ← Stats.PERT.costDemandPairs py optimistic expected pessimistic 1000
+    (Stats.PERT.Distribute.cubic 3) |>.toEIO (·.toString)
+  let pairs ← EIO.ofExcept result
+  let points ← pairs.mapM fun pair => do
+    let some demand := CpsatSolver.Int64.ofFloat? pair.demand
+      | throw s!"demand overflows for {label}"
+    let some cost := CpsatSolver.Int64.ofFloat? pair.cost
+      | throw s!"cost overflows for {label}"
+    pure { timeDemanded := demand, encodedCost := cost }
   pure {
-    tasks := [a, b, c]
-    prereqs := [{ succ := a, pred := c }]
-    withins := [{ child := a, parent := b }]
-    blocked := blockedAllocs
-    blockedUnit := unit4
+    id, label := some label, scale, startDomain, startInHorizon := h
+    costDomain := NonemptyDomain.interval (Interval.of 0 1000)
+    costDemand := points
   }
 
-def specFile : String := "schedule.spec.json"
-def solutionFile : String := "schedule.solution.json"
+private def dateString (scale : CpsatSolver.Unit.Scale) (value : Int) :
+    Except String String :=
+  if h : 0 ≤ value ∧ value ≤ CpsatSolver.Int64.max then
+    let ts := config.toStandardTime ⟨value, scale, h.1, h.2⟩
+    .ok (toString (DateTime.ofTimestampWithZone ts TimeZone.UTC))
+  else
+    .error s!"invalid schedule bucket {value}"
+
+private def specJson (spec : Spec params) : Except String Lean.Json := do
+  let atomic := CpsatSolver.Unit.Scale.atomic
+  let begin_ := params.horizon.start
+  let end_ := params.horizon.end
+  pure <| Lean.Json.mkObj [
+    ("atomicSec", toJson (900 : Nat)),
+    ("horizon", Lean.Json.mkObj [
+      ("beginBucket", toJson begin_.val), ("endBucket", toJson end_.val),
+      ("begin", toJson (← dateString atomic begin_.val)),
+      ("end", toJson (← dateString atomic end_.val))]),
+    ("tasks", Lean.Json.mkObj (spec.tasks.toList.map fun task =>
+      (toString task.id, Lean.Json.mkObj [
+        ("label", toJson (task.label.getD s!"task_{task.id}")),
+        ("unit", toJson task.scale.val.val)])))]
+
+private def solutionJson (status : String) (rows : Array TaskAssignment) :
+    Except String Lean.Json := do
+  let tasks ← rows.toList.mapM fun row => do
+    let datetime ← dateString row.scale row.start.val
+    pure (toString row.id, Lean.Json.mkObj [
+      ("datetime", toJson datetime), ("cost", toJson row.cost),
+      ("demandAtomic", toJson row.demand)])
+  pure <| Lean.Json.mkObj [("status", toJson status), ("tasks", Lean.Json.mkObj tasks)]
+
+private def solveDemo (py : Python.DaemonProcess) : EIO String Unit := do
+  let a ← taskSpec py 0 "task_a" ⟨scale4, by native_decide⟩
+    (NonemptyDomain.interval (Interval.of 0 7)) ⟨by native_decide, by native_decide⟩ 1 2 4
+  let b ← taskSpec py 1 "task_b" ⟨scale8, by native_decide⟩
+    (NonemptyDomain.interval (Interval.of 0 3)) ⟨by native_decide, by native_decide⟩ 2 4 8
+  let c ← taskSpec py 2 "task_c" ⟨scale16, by native_decide⟩
+    (NonemptyDomain.singleton (int 0)) ⟨by native_decide, by native_decide⟩ 2 5 9
+  let spec : Spec params := {
+    tasks := #[a, b, c]
+    prerequisites := #[⟨c.id, a.id⟩]
+    containments := #[⟨a.id, b.id⟩]
+    blocked := #[⟨int 1, int 1⟩]
+    blockedUnit := a.scale
+  }
+  let model ← EIO.ofExcept (buildModel spec)
+  let specData ← EIO.ofExcept (specJson spec)
+  IO.FS.writeFile "schedule.spec.json" specData.pretty |>.toEIO (·.toString)
+  let writeSolution (status : String) (result : SolveResult) : EIO String Unit := do
+    let rows ← EIO.ofExcept (assignments model result)
+    let data ← EIO.ofExcept (solutionJson status rows)
+    IO.FS.writeFile "schedule.solution.json" data.pretty |>.toEIO (·.toString)
+    IO.println s!"wrote schedule.solution.json (status: {status})" |>.toEIO (·.toString)
+  match ← model.model.solve py with
+  | .optimal result => writeSolution "optimal" result
+  | .feasible result => writeSolution "feasible" result
+  | .infeasible => throw "schedule is infeasible"
+  | .modelInvalid => throw "CP-SAT rejected the schedule model"
+  | .unknown => throw "CP-SAT returned unknown status"
 
 def main : IO Unit := do
-  IO.println "starting python daemon..."
-  let py ← Python.DaemonProcess.spawn runtime #[]
-  Stats.PERT.init py
-  IO.println "generating model..."
-  let result ← buildModel py sched (spec py)
-  match result with
-  | .error err => IO.println s!"gen model: {err}"
-  | .ok (model, refs) =>
-    IO.FS.writeFile specFile (specJson sched refs).pretty
-    IO.println s!"wrote {specFile}"
-    IO.println "solving..."
-    match ← model.solve py with
-    | .error err => IO.println s!"error: {err}"
-    | .ok res =>
-      let status := statusLabel res
-      match res with
-      | .optimal asgn _ | .feasible asgn _ =>
-        IO.FS.writeFile solutionFile (solutionJson sched status asgn refs).pretty
-        IO.println s!"wrote {solutionFile} (status: {status})"
-      | _ => IO.println s!"no solution (status: {status})"
-  py.child.kill
+  let executable := (← IO.getEnv "CPSAT_PYTHON").getD ".venv/bin/python3"
+  let py ← Python.DaemonProcess.spawn ⟨executable⟩ #[]
+  try
+    Stats.PERT.init py
+    solveDemo py |>.toIO IO.userError
+  finally
+    py.child.kill
+    let _ ← py.child.wait
+    pure ()

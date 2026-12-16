@@ -69,20 +69,17 @@ private def decodeSuccess (data : Lean.Json) : Except String SolveResult := do
   decodeAssignments assignment
 
 public def decodeSolveResponse (data : Lean.Json) : Except String SolveStatus := do
-  let status ← (Lean.FromJson.fromJson? data : Except String RawSolveStatus)
-  match status.status with
-  | "CpSolverStatus.OPTIMAL" =>
-    .ok (.optimal (← decodeSuccess data))
-  | "CpSolverStatus.FEASIBLE" =>
-    .ok (.feasible (← decodeSuccess data))
+  let obj ← (Lean.FromJson.fromJson? data : Except String RawSolveStatus)
+  match obj.status with
+  | "CpSolverStatus.OPTIMAL" => .ok (.optimal (← decodeSuccess data))
+  | "CpSolverStatus.FEASIBLE" => .ok (.feasible (← decodeSuccess data))
   | "CpSolverStatus.MODEL_INVALID" => .ok .modelInvalid
   | "CpSolverStatus.INFEASIBLE" => .ok .infeasible
   | "CpSolverStatus.UNKNOWN" => .ok .unknown
   | status => .error s!"unknown status: {status}"
 
-public def solve (py : Python.DaemonProcess) (m : Model.Raw α) :
+public def Model.solve (model : Model) (py : Python.DaemonProcess) :
     EIO String SolveStatus := do
-  let model ← m.finalize? |> EIO.ofExcept
   let script := CpsatSolver.Python.modelScript model
   let data ← py.execWithJson script
   decodeSolveResponse data |> EIO.ofExcept
