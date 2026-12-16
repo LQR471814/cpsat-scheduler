@@ -1,9 +1,6 @@
 - [ ] Refactor:
-   - [ ] IDs
-   - [ ] PERT construction
-      - PERT should be computed in pure Lean, studies already show
-        the dubious effect the actual distribution has on the
-        accuracy of the PERT estimation.
+   - [x] IDs
+   - [x] Compute the PERT three-point estimate in Lean.
    - [ ] Objective construction
       - This should include support for weighted sum of multiple
         objectives.

@@ -1,8 +1,17 @@
 import CpsatScheduler
 import CpsatScheduler.Schedule
+import CpsatScheduler.Stats.PERT
 
 open CpsatSolver
 open CpsatScheduler CpsatScheduler.Build
+
+private def pert : Stats.PERT.Estimate := ⟨1, 2, 4, by decide, by decide⟩
+
+example : pert.mean = 13 / 6 := by native_decide
+example : pert.roundUp = 3 := by native_decide
+example : (Stats.PERT.Estimate.of? 5 5 5).map (·.roundUp) = some 5 := by native_decide
+example : (Stats.PERT.Estimate.of? 2 1 4).isNone = true := by native_decide
+example : (Stats.PERT.Estimate.of? 1 4 3).isNone = true := by native_decide
 
 def xDomain : NonemptyDomain :=
   NonemptyDomain.interval (Interval.of 0 10 ⟨by native_decide, by native_decide⟩ (by native_decide))

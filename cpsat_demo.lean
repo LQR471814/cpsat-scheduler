@@ -21,23 +21,21 @@ private def config : Schedule.Config := {
   atomic_dur_pos := by native_decide
 }
 
-private def taskSpec (py : Python.DaemonProcess) (id : Nat) (label : String)
+private def taskSpec (id : Nat) (label : String)
     (scale : params.units.elem) (startDomain : NonemptyDomain)
     (h : params.horizon.contains_interval startDomain.hull)
-    (optimistic expected pessimistic : Float) : EIO String (TaskSpec params) := do
-  let result ← Stats.PERT.costDemandPairs py optimistic expected pessimistic 1000
-    (Stats.PERT.Distribute.cubic 3) |>.toEIO (·.toString)
-  let pairs ← EIO.ofExcept result
-  let points ← pairs.mapM fun pair => do
-    let some demand := CpsatSolver.Int64.ofFloat? pair.demand
-      | throw s!"demand overflows for {label}"
-    let some cost := CpsatSolver.Int64.ofFloat? pair.cost
-      | throw s!"cost overflows for {label}"
-    pure { timeDemanded := demand, encodedCost := cost }
+    (optimistic mostLikely pessimistic : Nat) : Except String (TaskSpec params) := do
+  let some estimate := Stats.PERT.Estimate.of? optimistic mostLikely pessimistic
+    | throw s!"invalid order of PERT estimates for {label}"
+  let units : Int := estimate.roundUp
+  let demand ← if fits : CpsatSolver.Int64.Nonoverflow units then
+    .ok (CpsatSolver.Int64.of units fits)
+  else
+    .error s!"demand overflows for {label}"
   pure {
     id, label := some label, scale, startDomain, startInHorizon := h
-    costDomain := NonemptyDomain.interval (Interval.of 0 1000)
-    costDemand := points
+    costDomain := NonemptyDomain.singleton (int 0)
+    costDemand := #[⟨demand, int 0⟩]
   }
 
 private def dateString (scale : CpsatSolver.Unit.Scale) (value : Int) :
@@ -72,21 +70,22 @@ private def solutionJson (status : String) (rows : Array TaskAssignment) :
       ("demandAtomic", toJson row.demand)])
   pure <| Lean.Json.mkObj [("status", toJson status), ("tasks", Lean.Json.mkObj tasks)]
 
-private def solveDemo (py : Python.DaemonProcess) : EIO String Unit := do
-  let a ← taskSpec py 0 "task_a" ⟨scale4, by native_decide⟩
+private def demoSpec : Except String (Spec params) := do
+  let a ← taskSpec 0 "task_a" ⟨scale4, by native_decide⟩
     (NonemptyDomain.interval (Interval.of 0 7)) ⟨by native_decide, by native_decide⟩ 1 2 4
-  let b ← taskSpec py 1 "task_b" ⟨scale8, by native_decide⟩
+  let b ← taskSpec 1 "task_b" ⟨scale8, by native_decide⟩
     (NonemptyDomain.interval (Interval.of 0 3)) ⟨by native_decide, by native_decide⟩ 2 4 8
-  let c ← taskSpec py 2 "task_c" ⟨scale16, by native_decide⟩
+  let c ← taskSpec 2 "task_c" ⟨scale16, by native_decide⟩
     (NonemptyDomain.singleton (int 0)) ⟨by native_decide, by native_decide⟩ 2 5 9
-  let spec : Spec params := {
+  pure {
     tasks := #[a, b, c]
     prerequisites := #[⟨c.id, a.id⟩]
     containments := #[⟨a.id, b.id⟩]
     blocked := #[⟨int 1, int 1⟩]
     blockedUnit := a.scale
   }
-  let model ← EIO.ofExcept (buildModel spec)
+private def solveDemo (py : Python.DaemonProcess) (spec : Spec params)
+    (model : BuiltSchedule params) : EIO String Unit := do
   let specData ← EIO.ofExcept (specJson spec)
   IO.FS.writeFile "schedule.spec.json" specData.pretty |>.toEIO (·.toString)
   let writeSolution (status : String) (result : SolveResult) : EIO String Unit := do
@@ -102,11 +101,12 @@ private def solveDemo (py : Python.DaemonProcess) : EIO String Unit := do
   | .unknown => throw "CP-SAT returned unknown status"
 
 def main : IO Unit := do
+  let spec ← EIO.ofExcept demoSpec |>.toIO IO.userError
+  let model ← EIO.ofExcept (buildModel spec) |>.toIO IO.userError
   let executable := (← IO.getEnv "CPSAT_PYTHON").getD ".venv/bin/python3"
   let py ← Python.DaemonProcess.spawn ⟨executable⟩ #[]
   try
-    Stats.PERT.init py
-    solveDemo py |>.toIO IO.userError
+    solveDemo py spec model |>.toIO IO.userError
   finally
     py.child.kill
     let _ ← py.child.wait
