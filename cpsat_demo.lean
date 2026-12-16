@@ -1,6 +1,6 @@
 import CpsatScheduler
 import CpsatScheduler.Schedule
-import CpsatScheduler.Stats.PERT
+import CpsatScheduler.PERT
 import Lean.Data.Json
 
 open CpsatScheduler CpsatScheduler.Build CpsatSolver Std.Time Lean
