@@ -17,9 +17,12 @@ structure Horizon where
   startTimes : CpsatSolver.Interval
   startTimes_pos : startTimes.left ≥ (0 : ℤ)
 
-def Horizon.contains_interval (h : Horizon)
-  (d : CpsatSolver.Interval) :=
-    d ⊆ h.startTimes
+def Horizon.contains_interval (h : Horizon) (d : CpsatSolver.Interval) :=
+  d ⊆ h.startTimes
+
+instance : Decidable (Horizon.contains_interval h d) := by
+  unfold Horizon.contains_interval HasSubset.Subset instHasSubsetInterval
+  infer_instance
 
 def Horizon.start (h : Horizon) := h.startTimes.left
 def Horizon.end (h : Horizon) := h.startTimes.right

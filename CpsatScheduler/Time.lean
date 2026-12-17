@@ -48,10 +48,14 @@ def Horizon.ScheduleDurationLeMax (h : Horizon)
   (intDur d) / (intDur h.atomicDur) / u.val ≤
     CpsatSolver.Int64.max
 
-structure Horizon.ValidDuration (h : Horizon) where
+instance : Decidable (Horizon.ScheduleDurationLeMax H D U) := by
+  unfold Horizon.ScheduleDurationLeMax
+  infer_instance
+
+structure Horizon.ValidDuration (h : Horizon) (u : Unit.Scale) where
   duration : Std.Time.Duration
-  nonneg_dur : (intDur d) ≥ 0 := by native_decide
-  div_safe : h.ScheduleDurationLeMax d u := by native_decide
+  nonneg_dur : (intDur duration) ≥ 0 := by native_decide
+  div_safe : h.ScheduleDurationLeMax duration u := by native_decide
 deriving DecidableEq
 
 def Horizon.toScheduleTime
@@ -69,8 +73,8 @@ def Horizon.toStandardTime (h : Horizon) (t : Time) :
     Std.Time.Timestamp :=
   h.epoch + t.val * t.unit.val * h.atomicDur
 
-def Horizon.toScheduleDuration (h : Horizon)
-  (u : Unit.Scale) (vd : h.ValidDuration) :
+def Horizon.toScheduleDuration (h : Horizon) (u : Unit.Scale)
+  (vd : h.ValidDuration u) :
     Duration :=
   let d := vd.duration
   let units := (intDur d) / (intDur h.atomicDur) / u.val
@@ -147,7 +151,7 @@ theorem Horizon.toScheduleTime_val_anti
   h.toScheduleTime_val_mono u hab
 
 theorem Horizon.toScheduleDuration_val_mono
-  (h : Horizon) (u : Unit.Scale) {a b : h.ValidDuration}
+  (h : Horizon) (u : Unit.Scale) {a b : h.ValidDuration u}
   (hab : a.duration ≥ b.duration) :
     (h.toScheduleDuration u a).val ≥ (h.toScheduleDuration u b).val := by
   apply Int.ediv_le_ediv (by exact_mod_cast u.pos)
@@ -155,7 +159,7 @@ theorem Horizon.toScheduleDuration_val_mono
   exact Duration.intDur_lt_of_le hab
 
 theorem Horizon.toScheduleDuration_val_anti
-  (h : Horizon) (u : Unit.Scale) {a b : h.ValidDuration}
+  (h : Horizon) (u : Unit.Scale) {a b : h.ValidDuration u}
   (hab : a.duration ≤ b.duration) :
     (h.toScheduleDuration u a).val ≤ (h.toScheduleDuration u b).val :=
   h.toScheduleDuration_val_mono u hab

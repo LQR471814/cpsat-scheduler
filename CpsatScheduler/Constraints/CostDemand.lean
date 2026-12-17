@@ -2,6 +2,7 @@ module
 
 public import CpsatScheduler.Internal.CpsatSolver
 public import CpsatScheduler.Defs
+public import CpsatScheduler.Model
 
 import Mathlib.Tactic.IntervalCases
 import CpsatScheduler.Internal.Util.PERT
@@ -37,16 +38,25 @@ def clampToInterval (i : Interval) (x : ℤ) :
   ⟨⟨value, Int.le_trans i.left.property.1 lower,
     Int.le_trans upper i.right.property.2⟩, lower, upper⟩
 
-public def Table.ofPERT (points : ℕ) (opt exp pes : CpsatSolver.Int64)
-  (totalCost : CpsatSolver.Int64)
-  (valid :
-    opt.val ≤ exp.val ∧
-    exp.val ≤ pes.val ∧
-    0 ≤ Float.ofInt (exp.val - opt.val) ∧
-    Float.ofInt (exp.val - opt.val) ≤ Float.ofInt (pes.val - opt.val)
-      := by native_decide)
-  (_valid_points : points ≥ 2 := by native_decide) :
-    Table :=
+public structure PERTParams where
+  points : ℕ
+  optimistic : CpsatSolver.Int64
+  expected : CpsatSolver.Int64
+  pessimistic : CpsatSolver.Int64
+  totalCost : CpsatSolver.Int64
+  range_valid : optimistic.val ≤ expected.val ∧
+    expected.val ≤ pessimistic.val ∧
+    0 ≤ Float.ofInt (expected.val - optimistic.val) ∧
+    Float.ofInt (expected.val - optimistic.val) ≤ Float.ofInt (pessimistic.val - optimistic.val)
+  points_valid : points ≥ 2
+
+public def Table.ofPERT (params : PERTParams) : Table :=
+  let points := params.points
+  let opt := params.optimistic
+  let exp := params.expected
+  let pes := params.pessimistic
+  let totalCost := params.totalCost
+  let valid := params.range_valid
   let demandRange : Interval := {
     left := opt
     right := pes
@@ -166,4 +176,22 @@ public def Table.constrain (table : Table)
   }
 
 end CpsatScheduler.Constraints.CostDemand
+
+namespace CpsatScheduler
+
+public structure CostDemand where
+  cost : CpsatSolver.IntVar
+  demand : CpsatSolver.IntVar
+
+public def Model.costDemandVars (m : Model α)
+  (table : Constraints.CostDemand.Table) : Model CostDemand :=
+  let raw := m.raw.newIntVar table.demand
+  let demand := raw.result
+  let raw := raw.newIntVar table.cost
+  let cost := raw.result
+  { m with
+    result := { cost, demand }
+    raw := raw.withResult () }
+
+end CpsatScheduler
 
