@@ -53,7 +53,7 @@ private def demoModel : Except String CpsatSolver.Model := do
   }
   next.finalize? |>.mapError (s!"model finalize: {·}")
 
-private def report (status : SolveStatus) : IO Unit :=
+private def report (status : Solution) : IO Unit :=
   match status with
   | .optimal result => do
     IO.println s!"optimal (objective: {result.objectiveValue})"

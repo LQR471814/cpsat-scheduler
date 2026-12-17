@@ -26,15 +26,16 @@ def horizonEnd : Std.Time.Timestamp := Std.Time.Timestamp.ofDurationSinceUnixEpo
 
 def buildTask (m : Model α) (startCfg : StartVarConfig m)
   (costCfg : Constraints.CostDemand.Table) :=
-  let startModel := m.startVar startCfg
+  let m := m.startVar startCfg
+  let start := m.result
   fun (start_in_horizon : m.horizon.contains_interval
-    startModel.result.intVar.domainHull) =>
-    let start := startModel.result
-    let m := startModel.costDemandVars costCfg
-    let ⟨cost, demand⟩ := m.result
-    m.addTask .none start demand cost start_in_horizon
+    m.result.intVar.domainHull) =>
+    let m := m.costDemandVars costCfg .always
+    m.addTask .none start
+      m.result.demand
+      m.result.cost start_in_horizon
 
-def model : Model Unit :=
+def model : (Model Unit) × (Solution → IO Unit) :=
   let m := Model.empty {
     horizon := Horizon.ofStandardTime
       epoch horizonEnd StandardUnits.atomicDuration
@@ -56,13 +57,35 @@ def model : Model Unit :=
     left_lt_right := by native_decide
   } costTable (by native_decide)
   let t2 := m.result
-  m.withResult ()
+  let m := m.setObjective (.minimize (.add t1.cost t2.cost))
+  (
+    m.withResult (),
+    fun solution => do
+      match solution.raw with
+      | .feasible res | .optimal res =>
+        IO.println s!"t1_start: {res.ints.get? t1.start.intVar.id}"
+        IO.println s!"t2_start: {res.ints.get? t2.start.intVar.id}"
+        IO.println s!"t1_demand: {res.ints.get? t1.demand.id}"
+        IO.println s!"t2_demand: {res.ints.get? t2.demand.id}"
+        IO.println s!"t1_cost: {res.ints.get? t1.cost.id}"
+        IO.println s!"t2_cost: {res.ints.get? t2.cost.id}"
+        IO.println res.objectiveValue
+      | _ =>
+        IO.println "model error"
+  )
 
 def main : IO Unit := do
   let py ← Python.DaemonProcess.spawn { path := "./.venv/bin/python3" } #[]
+  try
+    let ⟨model, handleSolution⟩ := model
+    let solution ← model.solve py
+      |> EIO.toIO fun err => IO.userError err
+    handleSolution solution
+  finally
+    py.child.kill
+    py.child.wait
 
 -- TODO planning:
 -- 1. WIP features: objective fn
 -- 2. begin use, discover gaps
-
 

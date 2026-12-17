@@ -184,11 +184,15 @@ public structure CostDemand where
   demand : CpsatSolver.IntVar
 
 public def Model.costDemandVars (m : Model α)
-  (table : Constraints.CostDemand.Table) : Model CostDemand :=
+  (table : Constraints.CostDemand.Table)
+  (enforcement : CpsatSolver.Constraint.Enforcement) : Model CostDemand :=
   let raw := m.raw.newIntVar table.demand
   let demand := raw.result
   let raw := raw.newIntVar table.cost
   let cost := raw.result
+  let raw := raw.addConstraint
+    (table.constrain demand cost enforcement
+      rfl rfl)
   { m with
     result := { cost, demand }
     raw := raw.withResult () }

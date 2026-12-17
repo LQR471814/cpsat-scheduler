@@ -35,6 +35,10 @@ def Model.nextTaskID (m : Model α) : ℕ := m.lastTaskID + 1
 public def Model.withResult (m : Model α) (res : β) : Model β :=
   { m with result := res }
 
+public def Model.setObjective (m : Model α) (o : Objective) :
+    Model Unit :=
+  { m with raw := m.raw.setObjective o, result := () }
+
 public def Model.addTask (m : Model α)
   (label : Option String)
   (start : UnitAwareIntVar m.units)
@@ -121,6 +125,22 @@ public def Model.startVar (m : Model α) (cfg : StartVarConfig m) :
         intVar := raw.result
         scale := cfg.unit
       } }
+
+public structure Solution where
+  model : Model Unit
+  raw : CpsatSolver.Solution
+
+public def Model.solve (m : Model α) (py : Python.DaemonProcess) :
+    EIO String Solution := do
+  let model ← m.raw.finalize?
+    |> Except.mapError (s!"finalize model: {·}")
+    |> EIO.ofExcept
+  let solution ← model.solve py
+    |> EIO.adapt (s!"solve: {·}")
+  pure {
+    model := m.withResult ()
+    raw := solution
+  }
 
 end CpsatScheduler
 

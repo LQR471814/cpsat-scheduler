@@ -2,9 +2,11 @@ module
 
 public import CpsatScheduler.Internal.CpsatSolver.RefVars
 
+@[expose] public section
+
 namespace CpsatSolver
 
-public structure Model.Raw (α : Type) where
+structure Model.Raw (α : Type) where
   lastID : ℕ
   ints : Finset IntVar
   bools : Finset BoolVar
@@ -14,7 +16,7 @@ public structure Model.Raw (α : Type) where
   result : α
 deriving DecidableEq
 
-@[expose] public def Model.Raw.empty : Model.Raw Unit := {
+def Model.Raw.empty : Model.Raw Unit := {
   lastID := 0
   ints := {}
   bools := {}
@@ -27,10 +29,10 @@ deriving DecidableEq
 def Model.Raw.nextID (m : Model.Raw α) : Nat :=
   m.lastID + 1
 
-@[expose] public def Model.Raw.withResult (m : Model.Raw α) (result : β) : Model.Raw β :=
+def Model.Raw.withResult (m : Model.Raw α) (result : β) : Model.Raw β :=
   { m with result }
 
-public def Model.Raw.newIntVar (m : Model.Raw α)
+def Model.Raw.newIntVar (m : Model.Raw α)
   (domain : NonemptyDomain)
   (label : Option String := none) :
     Model.Raw IntVar :=
@@ -40,7 +42,7 @@ public def Model.Raw.newIntVar (m : Model.Raw α)
     ints := insert v m.ints
     result := v }
 
-public def Model.Raw.newBoolVar (m : Model.Raw α)
+def Model.Raw.newBoolVar (m : Model.Raw α)
   (label : Option String := none) :
     Model.Raw BoolVar :=
   let v : BoolVar := { id := m.nextID, label }
@@ -49,7 +51,7 @@ public def Model.Raw.newBoolVar (m : Model.Raw α)
     bools := insert v m.bools,
     result := v }
 
-public def Model.Raw.newFixedSizeIntervalVar (m : Model.Raw α)
+def Model.Raw.newFixedSizeIntervalVar (m : Model.Raw α)
   (start : LinearExpr) (size : Int64)
   (size_nonneg : (0 : ℤ) ≤ size := by native_decide)
   (label : Option String := none) :
@@ -60,17 +62,18 @@ public def Model.Raw.newFixedSizeIntervalVar (m : Model.Raw α)
     intervals := insert v m.intervals
     result := v }
 
-public def Model.Raw.addConstraint (m : Model.Raw α)
+def Model.Raw.addConstraint (m : Model.Raw α)
   (constraint : Constraint) : Model.Raw α :=
   { m with
     constraints := insert constraint m.constraints }
 
-public def Model.Raw.setObjective (m : Model.Raw α) (objective : Objective) : Model.Raw α :=
+def Model.Raw.setObjective (m : Model.Raw α)
+  (objective : Objective) : Model.Raw α :=
   { m with objective }
 
 
 
-@[expose] public def AllRefsExist {α : Type} [RefVars α] [DecidableEq α]
+def AllRefsExist {α : Type} [RefVars α] [DecidableEq α]
     (ints : Finset IntVar) (bools : Finset BoolVar)
     (intervals : Finset FixedSizeIntervalVar) (set : Finset α) : Prop :=
   ∀ a ∈ set,
@@ -85,14 +88,14 @@ instance {α : Type} [RefVars α] [DecidableEq α]
   unfold AllRefsExist
   infer_instance
 
-public structure Model where
+structure Model where
   raw : Model.Raw Unit
   refs_exist :
     AllRefsExist raw.ints raw.bools raw.intervals raw.constraints ∧
     AllRefsExist raw.ints raw.bools raw.intervals {raw.objective}
 deriving DecidableEq
 
-public def Model.Raw.finalize? (m : Model.Raw α) : Except String Model :=
+def Model.Raw.finalize? (m : Model.Raw α) : Except String Model :=
   if h : AllRefsExist m.ints m.bools m.intervals m.constraints then
     if ho : AllRefsExist m.ints m.bools m.intervals {m.objective} then
       let checked : Model := {

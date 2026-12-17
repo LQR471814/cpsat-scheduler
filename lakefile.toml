@@ -28,3 +28,8 @@ root = "scheduler_demo"
 [[lean_exe]]
 name = "solver_demo"
 root = "solver_demo"
+
+[[lean_exe]]
+name = "demo"
+root = "demo"
+

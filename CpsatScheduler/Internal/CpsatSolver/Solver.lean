@@ -14,7 +14,7 @@ public structure SolveResult where
   bools : Std.TreeMap ℕ Bool
   ints : Std.TreeMap ℕ ℤ
 
-public inductive SolveStatus where
+public inductive Solution where
   | unknown
   | infeasible
   | modelInvalid
@@ -68,7 +68,7 @@ private def decodeSuccess (data : Lean.Json) : Except String SolveResult := do
   let assignment ← (Lean.FromJson.fromJson? data : Except String RawSolveAssignment)
   decodeAssignments assignment
 
-public def decodeSolveResponse (data : Lean.Json) : Except String SolveStatus := do
+public def decodeSolveResponse (data : Lean.Json) : Except String Solution := do
   let obj ← (Lean.FromJson.fromJson? data : Except String RawSolveStatus)
   match obj.status with
   | "CpSolverStatus.OPTIMAL" => .ok (.optimal (← decodeSuccess data))
@@ -79,7 +79,7 @@ public def decodeSolveResponse (data : Lean.Json) : Except String SolveStatus :=
   | status => .error s!"unknown status: {status}"
 
 public def Model.solve (model : Model) (py : Python.DaemonProcess) :
-    EIO String SolveStatus := do
+    EIO String Solution := do
   let script := CpsatSolver.Python.modelScript model
   let data ← py.execWithJson script
   decodeSolveResponse data |> EIO.ofExcept
