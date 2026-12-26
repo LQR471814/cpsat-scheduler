@@ -1,6 +1,7 @@
 module
 
 public import CpsatScheduler.Internal.CpsatSolver.Model
+public import CpsatScheduler.Internal.CpsatSolver.Overflow
 public import CpsatScheduler.Internal.CpsatSolver.Python
 public import CpsatScheduler.Internal.Python
 
@@ -80,6 +81,10 @@ public def decodeSolveResponse (data : Lean.Json) : Except String Solution := do
 
 public def Model.solve (model : Model) (py : Python.DaemonProcess) :
     EIO String Solution := do
+  match model.overflowErrors with
+  | [] => pure ()
+  | errors =>
+    throw s!"model has values outside the int64 range OR-Tools requires:\n{String.intercalate "\n" errors}"
   let script := CpsatSolver.Python.modelScript model
   let data ← py.execWithJson script
   decodeSolveResponse data |> EIO.ofExcept

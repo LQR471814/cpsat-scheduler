@@ -19,15 +19,6 @@ abbrev unixInt (t : Std.Time.Timestamp) :=
 abbrev intDur (d : Std.Time.Duration) :=
   d.toNanoseconds.toInt
 
-theorem Time.nonoverflow (t : Time) :
-    CpsatSolver.Int64.Nonoverflow t.val := by
-  unfold Int64.Nonoverflow
-  constructor
-  · have h1 := t.nonneg
-    have h2 : Int64.min ≤ 0 := by native_decide
-    exact Int.le_trans h2 h1
-  · exact t.le_max
-
 abbrev Horizon.NonnegStandardTime (h : Horizon)
     (t : Std.Time.Timestamp) : Prop :=
   (unixInt t) - (unixInt h.epoch) ≥ 0
@@ -43,19 +34,9 @@ structure Horizon.ValidTimestamp (h : Horizon) (u : Unit.Scale) where
   within_bounds : h.scheduleTimeValue u time ∈ h.startTimes := by native_decide
 deriving DecidableEq
 
-def Horizon.ScheduleDurationLeMax (h : Horizon)
-    (d : Std.Time.Duration) (u : Unit.Scale) : Prop :=
-  (intDur d) / (intDur h.atomicDur) / u.val ≤
-    CpsatSolver.Int64.max
-
-instance : Decidable (Horizon.ScheduleDurationLeMax H D U) := by
-  unfold Horizon.ScheduleDurationLeMax
-  infer_instance
-
 structure Horizon.ValidDuration (h : Horizon) (u : Unit.Scale) where
   duration : Std.Time.Duration
   nonneg_dur : (intDur duration) ≥ 0 := by native_decide
-  div_safe : h.ScheduleDurationLeMax duration u := by native_decide
 deriving DecidableEq
 
 def Horizon.toScheduleTime
@@ -66,7 +47,6 @@ def Horizon.toScheduleTime
     val := h.scheduleTimeValue u vt.time
     unit := u
     nonneg := Int.le_trans h.startTimes_pos vt.within_bounds.1
-    le_max := Int.le_trans vt.within_bounds.2 h.startTimes.right.property.2
   }
 
 def Horizon.toStandardTime (h : Horizon) (t : Time) :
@@ -88,7 +68,6 @@ def Horizon.toScheduleDuration (h : Horizon) (u : Unit.Scale)
         · exact vd.nonneg_dur
         · exact Int.le_of_lt h.atomicDur_pos
       · exact Int.le_of_lt u.pos
-    le_max := vd.div_safe
   }
 
 def Horizon.toStandardDuration (h : Horizon) (d : Duration) :
@@ -114,9 +93,7 @@ theorem Timestamp.unixInt_lt_of_le {a b : Std.Time.Timestamp} (h : a ≤ b) :
 def Horizon.ofStandardTime (start finish : Std.Time.Timestamp)
   (atomicDur : Std.Time.Duration)
   (in_order : start ≤ finish := by native_decide)
-  (atomicDur_pos : atomicDur > 0 := by native_decide)
-  (end_le_max :
-    (unixInt finish - unixInt start) / intDur atomicDur ≤ Int64.max := by native_decide) :
+  (atomicDur_pos : atomicDur > 0 := by native_decide) :
     Horizon :=
   let endTick := (unixInt finish - unixInt start) / intDur atomicDur
   have hElapsed := Int.sub_nonneg.mpr (Timestamp.unixInt_lt_of_le in_order)
@@ -124,13 +101,11 @@ def Horizon.ofStandardTime (start finish : Std.Time.Timestamp)
   have hStep : 0 < intDur atomicDur :=
     hZero ▸ Duration.intDur_lt_of_lt atomicDur_pos
   have hEnd : 0 ≤ endTick := Int.ediv_nonneg hElapsed (Int.le_of_lt hStep)
-  have hMin : Int64.min ≤ 0 := by decide
   {
     epoch := start
     atomicDur := atomicDur
     atomicDur_pos := atomicDur_pos
-    startTimes := Interval.of 0 endTick
-      (hl := by decide) (hr := ⟨Int.le_trans hMin hEnd, end_le_max⟩) (hlr := hEnd)
+    startTimes := Interval.of 0 endTick (hlr := hEnd)
     startTimes_pos := Int.le_refl 0
   }
 
@@ -195,11 +170,6 @@ def Event.mapOverUnits (e : Event H u) (map : Time → α) :=
           rw [Int.toNat_of_nonneg finish_nonneg] at h
           have := start.nonneg
           omega
-        le_max := by
-          unfold i
-          have h1 : finish.val - (remaining : ℤ) ≤ finish.val :=
-            Int.sub_le_self _ (Int.natCast_nonneg remaining)
-          exact Int.le_trans h1 finish.le_max
       }
       let next := iter (remaining - 1)
         (Nat.le_trans (Nat.sub_le remaining 1) rem_in_range)

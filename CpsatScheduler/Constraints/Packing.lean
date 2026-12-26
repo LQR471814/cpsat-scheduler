@@ -38,8 +38,8 @@ private def packLayer {P : TimeConfig} (model : Model.Raw α)
           let divides := P.units.divisibility layer.val layer.property
             task.unit.val task.unit.property h
           let ratio := Unit.Scale.exactRatio layer.val task.unit.val divides
-          if positive : (0 : ℤ) < ratio then
-            let domain := NonemptyDomain.interval (start.interval.divPosConst ratio positive)
+          if positive : (0 : ℤ) < ratio.val then
+            let domain := NonemptyDomain.interval (start.interval.divPosConst ratio.val positive)
             let quotient := model.newIntVar domain
             let target := LinearExpr.var quotient.result
             let next := quotient.addConstraint {

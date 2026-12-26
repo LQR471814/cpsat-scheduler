@@ -8,57 +8,19 @@ public section
 
 namespace CpsatSolver
 
-def Interval.mulLower (a b : Interval) : ℤ :=
+namespace Interval
+
+@[expose]
+def mulLower (a b : Interval) : ℤ :=
   min (min ((a.left : ℤ) * b.left) ((a.left : ℤ) * b.right))
       (min ((a.right : ℤ) * b.left) ((a.right : ℤ) * b.right))
 
-def Interval.mulUpper (a b : Interval) : ℤ :=
+@[expose]
+def mulUpper (a b : Interval) : ℤ :=
   max (max ((a.left : ℤ) * b.left) ((a.left : ℤ) * b.right))
       (max ((a.right : ℤ) * b.left) ((a.right : ℤ) * b.right))
 
-namespace Interval.Nonoverflow
-
-@[expose]
-def Neg (i : Interval) : Prop :=
-  Int64.Nonoverflow (-i.right : ℤ) ∧
-  Int64.Nonoverflow (-i.left : ℤ)
-
-@[expose]
-def Add (a b : Interval) : Prop :=
-  Int64.Nonoverflow ((a.left : ℤ) + b.left) ∧
-  Int64.Nonoverflow ((a.right : ℤ) + b.right)
-
-@[expose]
-def Sub (a b : Interval) : Prop :=
-  Int64.Nonoverflow ((a.left : ℤ) - b.right) ∧
-  Int64.Nonoverflow ((a.right : ℤ) - b.left)
-
-@[expose]
-def MulConst (i : Interval) (v : Int64) : Prop :=
-  Int64.Nonoverflow (i.mulLower (Interval.ofValue v)) ∧
-  Int64.Nonoverflow (i.mulUpper (Interval.ofValue v))
-
-@[expose]
-def Mul (a b : Interval) : Prop :=
-  Int64.Nonoverflow (a.mulLower b) ∧
-  Int64.Nonoverflow (a.mulUpper b)
-
-instance (b : Interval) : Decidable (Neg b) := by
-  unfold Neg; infer_instance
-
-instance (b : Interval) (v : Int64) : Decidable (MulConst b v) := by
-  unfold MulConst; infer_instance
-
-instance (a b : Interval) : Decidable (Add a b) := by
-  unfold Add; infer_instance
-
-instance (a b : Interval) : Decidable (Sub a b) := by
-  unfold Sub; infer_instance
-
-end Interval.Nonoverflow
-
-theorem Interval.mem_toSet (i : Interval) (x : ℤ) :
-    x ∈ i.toSet ↔ x ∈ i := Iff.rfl
+end Interval
 
 theorem Interval.mem_ofValue (v : Int64) (x : ℤ) :
     x ∈ Interval.ofValue v ↔ x = v.val := by
@@ -69,51 +31,21 @@ theorem Interval.mem_ofValue (v : Int64) (x : ℤ) :
     subst h
     exact ⟨le_rfl, le_rfl⟩
 
-def Interval.neg (i : Interval) (h : Nonoverflow.Neg i) :
+def Interval.neg (i : Interval) :
     Interval :=
   {
-    left := Subtype.mk (-(i.right : ℤ)) h.left
-    right := Subtype.mk (-(i.left : ℤ)) h.right
+    left := ⟨-(i.right : ℤ)⟩
+    right := ⟨-(i.left : ℤ)⟩
     left_le_right := Int.neg_le_neg i.left_le_right
   }
 
-theorem Interval.eval_neg (i : Interval)
-    (h : Nonoverflow.Neg i)
-    (hx : x ∈ i) : -x ∈ i.neg h := by
-  have hx1 := hx.1
-  have hx2 := hx.2
-  change (-i.right : ℤ) ≤ -x ∧ -x ≤ (-i.left : ℤ)
-  constructor <;> linarith
-
-def Interval.add (a b : Interval)
-    (nonoverflow : Nonoverflow.Add a b) : Interval :=
+def Interval.add (a b : Interval) : Interval :=
   Interval.of ((a.left : ℤ) + b.left) ((a.right : ℤ) + b.right)
-    (hl := nonoverflow.1)
-    (hr := nonoverflow.2)
     (hlr := add_le_add a.left_le_right b.left_le_right)
 
-theorem Interval.eval_add (a b : Interval)
-  (nonoverflow : Nonoverflow.Add a b)
-  (hx : x ∈ a) (hy : y ∈ b) :
-    x + y ∈ a.add b nonoverflow := by
-  change
-    a.left + b.left ≤ x + y ∧
-    x + y ≤ a.right + b.right
-  constructor <;> linarith [hx.1, hx.2, hy.1, hy.2]
-
-def Interval.sub (a b : Interval)
-    (nonoverflow : Nonoverflow.Sub a b) : Interval :=
+def Interval.sub (a b : Interval) : Interval :=
   Interval.of ((a.left : ℤ) - b.right) ((a.right : ℤ) - b.left)
-    (hl := nonoverflow.1)
-    (hr := nonoverflow.2)
     (hlr := by linarith [a.left_le_right, b.left_le_right])
-
-theorem Interval.eval_sub (a b : Interval)
-    (nonoverflow : Nonoverflow.Sub a b)
-    (hx : x ∈ a) (hy : y ∈ b) :
-    x - y ∈ a.sub b nonoverflow := by
-  change (a.left : ℤ) - b.right ≤ x - y ∧ x - y ≤ (a.right : ℤ) - b.left
-  constructor <;> linarith [hx.1, hx.2, hy.1, hy.2]
 
 theorem Interval.mulLower_le_mulUpper (a b : Interval) :
     a.mulLower b ≤ a.mulUpper b := by
@@ -124,40 +56,9 @@ theorem Interval.mulLower_le_mulUpper (a b : Interval) :
         (le_max_left _ _).trans (
           le_max_left _ _)))
 
-def Interval.mul (a b : Interval)
-    (nonoverflow : Nonoverflow.Mul a b) : Interval :=
+def Interval.mul (a b : Interval) : Interval :=
   Interval.of (a.mulLower b) (a.mulUpper b)
-    (hl := nonoverflow.1)
-    (hr := nonoverflow.2)
     (hlr := a.mulLower_le_mulUpper b)
-
-theorem Interval.mul_const_mem (a : Interval) (value : Int64) (x : ℤ)
-  (hx : x ∈ a)
-  (nonoverflow : Nonoverflow.MulConst a value) :
-    value.val * x ∈ a.mul (Interval.ofValue value) nonoverflow := by
-  change
-    a.mulLower (Interval.ofValue value) ≤ value.val * x ∧
-      value.val * x ≤ a.mulUpper (Interval.ofValue value)
-  have hlo :
-      a.mulLower (Interval.ofValue value) =
-        min ((a.left : ℤ) * value.val) ((a.right : ℤ) * value.val) := by
-    simp only [Interval.mulLower, Interval.ofValue, min_self]
-  have hhi :
-      a.mulUpper (Interval.ofValue value) =
-        max ((a.left : ℤ) * value.val) ((a.right : ℤ) * value.val) := by
-    simp only [Interval.mulUpper, Interval.ofValue, max_self]
-  rw [hlo, hhi]
-  rcases le_total (0 : ℤ) value.val with hv | hv
-  · have h1 := mul_le_mul_of_nonneg_right hx.1 hv
-    have h2 := mul_le_mul_of_nonneg_right hx.2 hv
-    constructor
-    · exact (min_le_left _ _).trans (h1.trans_eq (mul_comm x value.val))
-    · refine (le_of_eq (mul_comm value.val x)).trans (h2.trans (le_max_right _ _))
-  · have h1 := mul_le_mul_of_nonpos_right hx.1 hv
-    have h2 := mul_le_mul_of_nonpos_right hx.2 hv
-    constructor
-    · exact (min_le_right _ _).trans (h2.trans_eq (mul_comm x value.val))
-    · refine (le_of_eq (mul_comm value.val x)).trans (h1.trans (le_max_left _ _))
 
 theorem Interval.separated_trans
   (hxa : Interval.separated x a) (hay : Interval.separated a y) :
@@ -252,16 +153,8 @@ def Interval.divPosConst (i : Interval)
   (divisor : ℤ) (pos : divisor > 0) :
     Interval :=
   {
-    left := Subtype.mk
-      (i.left.val / divisor)
-      (Int64.proof_ediv_of_pos
-        i.left.prop
-        pos)
-    right := Subtype.mk
-      (i.right.val / divisor)
-      (Int64.proof_ediv_of_pos
-        i.right.prop
-        pos)
+    left := ⟨i.left.val / divisor⟩
+    right := ⟨i.right.val / divisor⟩
     left_le_right := Int.ediv_le_ediv
       pos
       i.left_le_right
@@ -282,18 +175,5 @@ theorem Interval.mem_const_div (i : Interval)
       apply Int.ediv_le_ediv
       · exact pos
       · exact x_mem_i.2
-
-theorem Interval.scaled_nonoverflow (i : CpsatSolver.Interval) (ratio : CpsatSolver.Int64)
-    (hL : CpsatSolver.Int64.Nonoverflow ((i.left : ℤ) * ratio))
-    (hR : CpsatSolver.Int64.Nonoverflow ((i.right : ℤ) * ratio)) :
-    CpsatSolver.Int64.Nonoverflow (i.mulLower (CpsatSolver.Interval.ofValue ratio)) ∧
-    CpsatSolver.Int64.Nonoverflow (i.mulUpper (CpsatSolver.Interval.ofValue ratio)) := by
-  refine ⟨?_, ?_⟩
-  · unfold CpsatSolver.Interval.mulLower
-    simp only [CpsatSolver.Interval.ofValue, min_self]
-    exact Int64.nonoverflow_min hL hR
-  · unfold CpsatSolver.Interval.mulUpper
-    simp only [CpsatSolver.Interval.ofValue, max_self]
-    exact Int64.nonoverflow_max hL hR
 
 end CpsatSolver

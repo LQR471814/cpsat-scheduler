@@ -35,8 +35,7 @@ def clampToInterval (i : Interval) (x : ℤ) :
   have lower : i.left.val ≤ value := le_max_left _ _
   have upper : value ≤ i.right.val :=
     max_le i.left_le_right (min_le_left _ _)
-  ⟨⟨value, Int.le_trans i.left.property.1 lower,
-    Int.le_trans upper i.right.property.2⟩, lower, upper⟩
+  ⟨⟨value⟩, lower, upper⟩
 
 public structure PERTParams where
   points : ℕ

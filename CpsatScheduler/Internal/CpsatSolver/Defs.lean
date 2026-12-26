@@ -41,34 +41,22 @@ inductive LinearExpr.Raw where
   | fromSub (a b : LinearExpr.Raw)
 deriving DecidableEq
 
-inductive LinearExpr.Proof : LinearExpr.Raw → Interval → Prop where
-  | fromVar (value : IntVar) :
-      LinearExpr.Proof (.fromVar value) value.domainHull
-  | fromConst (value : Int64) :
-      LinearExpr.Proof (.fromConst value) (Interval.ofValue value)
-  | fromNeg {a : LinearExpr.Raw} {B : Interval}
-      (ha : LinearExpr.Proof a B) (h : Interval.Nonoverflow.Neg B) :
-        LinearExpr.Proof (.fromNeg a) (B.neg h)
-  | fromMulConst {a : LinearExpr.Raw} {B : Interval} (v : Int64)
-      (ha : LinearExpr.Proof a B) (h : Interval.Nonoverflow.MulConst B v) :
-        LinearExpr.Proof
-          (.fromMulConst a v)
-          (B.mul (Interval.ofValue v) h)
-  | fromAdd {a b : LinearExpr.Raw} {A B : Interval}
-      (ha : LinearExpr.Proof a A)
-      (hb : LinearExpr.Proof b B)
-      (h : Interval.Nonoverflow.Add A B) :
-        LinearExpr.Proof (.fromAdd a b) (A.add B h)
-  | fromSub {a b : LinearExpr.Raw} {A B : Interval}
-      (ha : LinearExpr.Proof a A)
-      (hb : LinearExpr.Proof b B)
-      (h : Interval.Nonoverflow.Sub A B) :
-        LinearExpr.Proof (.fromSub a b) (A.sub B h)
+/-- Conservative bounding interval of a raw expression. Total now that the
+    `Nonoverflow` obligations are gone; the endpoints may exceed int64 range,
+    which is what the runtime overflow check inspects. -/
+@[expose]
+def LinearExpr.Raw.interval : LinearExpr.Raw → Interval
+  | .fromVar v => v.domainHull
+  | .fromConst v => Interval.ofValue v
+  | .fromNeg a => (interval a).neg
+  | .fromMulConst a v => (interval a).mul (Interval.ofValue v)
+  | .fromAdd a b => (interval a).add (interval b)
+  | .fromSub a b => (interval a).sub (interval b)
 
 structure LinearExpr where
   raw : LinearExpr.Raw
   interval : Interval
-  proof : LinearExpr.Proof raw interval
+  interval_eq : interval = raw.interval
 deriving DecidableEq
 
 /-- Half-open interval `[start, start + size)`. -/

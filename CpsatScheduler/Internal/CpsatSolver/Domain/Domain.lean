@@ -234,16 +234,8 @@ theorem Domain.canonicalize_cons_ne_nil (x : Interval) (xs : List Interval) :
   Domain.mergeOne_ne_nil x (Domain.canonicalize xs)
 
 @[expose]
-def Domain.ofInts (xs : Array ℤ)
-  (nonoverflow : ∀ e ∈ xs, CpsatSolver.Int64.Nonoverflow e :=
-    by native_decide) :
-      Domain :=
-  xs.attach
-  |> (·.map (fun ⟨x, x_mem⟩ =>
-      Interval.ofValue {
-        val := x
-        property := nonoverflow x x_mem
-      }))
+def Domain.ofInts (xs : Array ℤ) : Domain :=
+  xs.map (fun x => Interval.ofValue ⟨x⟩)
   |> (Domain.ofList ·.toList)
 
 @[expose]

@@ -104,18 +104,7 @@ def taskCostSum {T : TimeConfig} : (ts : List (Task T)) → Fits ts →
         CpsatSolver.Int64.of]⟩
   | t :: ts, h =>
     let r := taskCostSum ts h.tail
-    have hnn : 0 ≤ lo t := h.1 t (List.mem_cons_self ..)
-    have hrest : 0 ≤ costLo ts := costLo_nonneg h.tail.1
-    have hmax : hi t + costHi ts ≤ CpsatSolver.Int64.max := by
-      simpa using h.2
-    have hle := costLo_le_costHi ts
-    have hlh := lo_le_hi t
-    ⟨.add (.var t.cost) r.1 (by
-        simp only [CpsatSolver.Interval.Nonoverflow.Add,
-          CpsatSolver.Int64.Nonoverflow, CpsatSolver.LinearExpr.var,
-          r.2.1, r.2.2]
-        simp only [lo, hi] at hnn hmax hlh
-        refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> linarith),
+    ⟨.add (.var t.cost) r.1,
      by
       simp only [CpsatSolver.LinearExpr.add, CpsatSolver.LinearExpr.var,
         CpsatSolver.Interval.add, CpsatSolver.Interval.of,

@@ -44,8 +44,6 @@ def Task.unit (t : Task T) := t.start.scale
 def demandDomainFor (unit : Unit.Scale) :=
   (NonemptyDomain.interval
     (CpsatSolver.Interval.of 0 unit.val
-      (hl := by native_decide)
-      (hr := unit.nonoverflow)
       (hlr := Int.le_of_lt unit.pos)))
 
 def Task.demandDomain (t : Task T) :=
@@ -88,23 +86,10 @@ structure Time where
   val : ℤ
   unit : Unit.Scale
   nonneg : 0 ≤ val
-  le_max : val ≤ CpsatSolver.Int64.max
 deriving DecidableEq
 
 def Time.toInt64 (t : Time) : CpsatSolver.Int64 :=
-  {
-    val := t.val,
-    property := by
-      unfold Int64.Nonoverflow
-      constructor
-      · have nonneg := t.nonneg
-        have min_le_nonneg : Int64.min ≤ 0 :=
-          by native_decide
-        apply le_trans (b := 0)
-        · exact min_le_nonneg
-        · exact nonneg
-      · exact t.le_max
-  }
+  ⟨t.val⟩
 
 def Duration := Time
 

@@ -13,6 +13,8 @@ abbrev Int64.min : ℤ := -(2 : ℤ) ^ 63
 
 abbrev Int64.max : ℤ := (2 : ℤ) ^ 63 - 1
 
+/-- No longer a construction-time proof obligation; backs the runtime
+    overflow check. -/
 @[expose]
 def Int64.Nonoverflow (b : ℤ) : Prop :=
   b ≥ min ∧ b ≤ max
@@ -21,30 +23,38 @@ instance (b : ℤ) : Decidable (Int64.Nonoverflow b) := by
   unfold Int64.Nonoverflow
   infer_instance
 
-abbrev Int64 := { x : ℤ // Int64.Nonoverflow x }
+/-- No static int64-range guarantee; overflow is checked at the model
+    boundary. -/
+structure Int64 where
+  val : ℤ
+deriving DecidableEq
 
 @[expose]
-def Int64.of (n : ℤ) (h : Int64.Nonoverflow n := by native_decide) : Int64 :=
-  ⟨n, h⟩
+def Int64.of (n : ℤ) : Int64 :=
+  ⟨n⟩
 
 @[expose]
-def Int64.ofFloat? (f : Float) : Option Int64 :=
-  if h :
-    f ≥ CpsatSolver.Int64.min.toFloat ∧
-    f ≤ CpsatSolver.Int64.max.toFloat then
-    .some (Subtype.mk
-      (f.toInt64.toInt)
-      (by
-        dsimp [Int64.Nonoverflow,
-          Int64.min,
-          Int64.max,
-          Int64.toInt,
-          Float.toInt64,
-          Float.toModel,
-          BitVec.toInt]
-        omega))
-  else
-    .none
+def Int64.fits (n : Int64) : Bool :=
+  decide (Int64.Nonoverflow n.val)
+
+@[expose]
+def Int64.ofFloat (f : Float) : Int64 :=
+  ⟨f.toInt64.toInt⟩
+
+instance : Coe Int64 ℤ where
+  coe n := n.val
+
+instance : LE Int64 where
+  le a b := a.val ≤ b.val
+
+instance : LT Int64 where
+  lt a b := a.val < b.val
+
+instance (a b : Int64) : Decidable (a ≤ b) :=
+  inferInstanceAs (Decidable (a.val ≤ b.val))
+
+instance (a b : Int64) : Decidable (a < b) :=
+  inferInstanceAs (Decidable (a.val < b.val))
 
 /-- Closed interval over `Int64`. Also used as conservative expression bounds. -/
 structure Interval where
@@ -55,12 +65,10 @@ deriving DecidableEq
 
 @[expose]
 def Interval.of (l r : ℤ)
-  (hl : Int64.Nonoverflow l := by native_decide)
-  (hr : Int64.Nonoverflow r := by native_decide)
   (hlr : l ≤ r := by native_decide) : Interval :=
   {
-    left := Subtype.mk l hl
-    right := Subtype.mk r hr
+    left := ⟨l⟩
+    right := ⟨r⟩
     left_le_right := hlr
   }
 
@@ -129,7 +137,6 @@ def NonemptyDomain.of
 
 end CpsatSolver
 
-abbrev int (n : ℤ)
-  (h : CpsatSolver.Int64.Nonoverflow n := by native_decide) :=
-  CpsatSolver.Int64.of n h
+abbrev int (n : ℤ) :=
+  CpsatSolver.Int64.of n
 
