@@ -112,6 +112,20 @@ theorem min'_le_right (a b : Int64) : (min' a b : ℤ) ≤ b := by
   · exact h
   · exact le_rfl
 
+theorem max'_le {a b : Int64} {c : ℤ}
+    (ha : (a : ℤ) ≤ c) (hb : (b : ℤ) ≤ c) : (max' a b : ℤ) ≤ c := by
+  unfold max'
+  split_ifs
+  · exact hb
+  · exact ha
+
+theorem le_min' {a b : Int64} {c : ℤ}
+    (ha : c ≤ (a : ℤ)) (hb : c ≤ (b : ℤ)) : c ≤ (min' a b : ℤ) := by
+  unfold min'
+  split_ifs
+  · exact ha
+  · exact hb
+
 theorem nonoverflow_min {a b : ℤ}
     (ha : Nonoverflow a) (hb : Nonoverflow b) :
     Nonoverflow (Min.min a b) :=

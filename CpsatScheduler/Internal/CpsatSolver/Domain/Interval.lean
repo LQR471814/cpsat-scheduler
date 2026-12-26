@@ -239,23 +239,14 @@ theorem Interval.mem_inter? (a b : Interval) (x : ℤ) :
           le_trans hx.2 (Int64.min'_le_right a.right b.right)⟩⟩
     · intro ⟨ha, hb⟩
       refine ⟨_, rfl, ?_⟩
-      constructor
-      · unfold Int64.max'
-        split_ifs
-        · exact hb.1
-        · exact ha.1
-      · unfold Int64.min'
-        split_ifs
-        · exact ha.2
-        · exact hb.2
+      exact ⟨Int64.max'_le ha.1 hb.1, Int64.le_min' ha.2 hb.2⟩
   · constructor
     · rintro ⟨i, hi, _⟩
       cases hi
     · intro ⟨ha, hb⟩
-      have : (Int64.max' a.left b.left : ℤ) ≤ Int64.min' a.right b.right := by
-        unfold Int64.max' Int64.min'
-        split_ifs <;> linarith [ha.1, ha.2, hb.1, hb.2]
-      exact (h this).elim
+      have hxmin : x ≤ (Int64.min' a.right b.right : ℤ) := Int64.le_min' ha.2 hb.2
+      have hmaxx : (Int64.max' a.left b.left : ℤ) ≤ x := Int64.max'_le ha.1 hb.1
+      exact (h (le_trans hmaxx hxmin)).elim
 
 def Interval.divPosConst (i : Interval)
   (divisor : ℤ) (pos : divisor > 0) :

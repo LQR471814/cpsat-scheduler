@@ -82,7 +82,6 @@ private def scaleSetKey (s : Finset Scale) : s → ℤ :=
 private theorem scaleSetKey_inj (s : Finset Scale) :
     Function.Injective (scaleSetKey s) :=
   by
-    unfold Function.Injective
     intro a1 a2 h
     ext
     exact h
