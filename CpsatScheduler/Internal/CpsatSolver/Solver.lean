@@ -84,7 +84,8 @@ public def Model.solve (model : Model) (py : Python.DaemonProcess) :
   match model.overflowErrors with
   | [] => pure ()
   | errors =>
-    throw s!"model has values outside the int64 range OR-Tools requires:\n{String.intercalate "\n" errors}"
+    throw s!"model has values outside the int64 range OR-Tools requires:
+{String.intercalate "\n" errors}"
   let script := CpsatSolver.Python.modelScript model
   let data ← py.execWithJson script
   decodeSolveResponse data |> EIO.ofExcept
