@@ -27,6 +27,13 @@
   - [Composite Cost](#composite-cost)
 <!--toc:end-->
 
+> [!NOTE]
+> This document should largely be treated as a high-level design
+> reference for the scheduling system.
+>
+> The constructs in this repository do not directly reflect those
+> outlined in this document (or function exactly as described).
+
 # Timescale hierarchy
 
 $U$ is a set of timescale units s.t. $U \subseteq \mathbb{N}$.

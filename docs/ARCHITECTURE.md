@@ -1,5 +1,9 @@
 The current architecture is as follows:
 
+Lean computes PERT demand as the weighted mean of the optimistic,
+most likely, and pessimistic durations with weights 1, 4, and 1.
+The scheduler can round that estimate up to whole time units.
+
 - Lean model manager:
    - Role:
       - Building the cpsat-solver model and interpreting its
@@ -24,5 +28,4 @@ The current architecture is as follows:
       - Generating standard Python code and executing is easier
         (to implement and maintain), rather than special Lean
         bindings which are unsupported by default.
-      - To save on time importing heavy modules like `scipy`.
 

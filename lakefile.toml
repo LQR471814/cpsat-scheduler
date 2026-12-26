@@ -16,14 +16,20 @@ style.header = false
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
-rev = "v4.35.0"
+rev = "v4.36.0"
 
 [[lean_lib]]
 name = "CpsatScheduler"
 
-[[lean_lib]]
-name = "CpsatSolver"
+[[lean_exe]]
+name = "scheduler_demo"
+root = "scheduler_demo"
 
 [[lean_exe]]
-name = "cpsat_demo"
-root = "cpsat_demo"
+name = "solver_demo"
+root = "solver_demo"
+
+[[lean_exe]]
+name = "demo"
+root = "demo"
+
