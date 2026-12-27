@@ -19,10 +19,6 @@ abbrev unixInt (t : Std.Time.Timestamp) :=
 abbrev intDur (d : Std.Time.Duration) :=
   d.toNanoseconds.toInt
 
-abbrev Horizon.NonnegStandardTime (h : Horizon)
-    (t : Std.Time.Timestamp) : Prop :=
-  (unixInt t) - (unixInt h.epoch) ≥ 0
-
 abbrev Horizon.scheduleTimeValue (h : Horizon)
     (u : Unit.Scale) (t : Std.Time.Timestamp) : ℤ :=
   ((unixInt t) - (unixInt h.epoch)) /
@@ -30,13 +26,10 @@ abbrev Horizon.scheduleTimeValue (h : Horizon)
 
 structure Horizon.ValidTimestamp (h : Horizon) (u : Unit.Scale) where
   time : Std.Time.Timestamp
-  nonneg_since_ref : h.NonnegStandardTime time := by native_decide
-  within_bounds : h.scheduleTimeValue u time ∈ h.startTimes := by native_decide
 deriving DecidableEq
 
 structure Horizon.ValidDuration (h : Horizon) (u : Unit.Scale) where
   duration : Std.Time.Duration
-  nonneg_dur : (intDur duration) ≥ 0 := by native_decide
 deriving DecidableEq
 
 def Horizon.toScheduleTime
@@ -46,7 +39,6 @@ def Horizon.toScheduleTime
   {
     val := h.scheduleTimeValue u vt.time
     unit := u
-    nonneg := Int.le_trans h.startTimes_pos vt.within_bounds.1
   }
 
 def Horizon.toStandardTime (h : Horizon) (t : Time) :
@@ -61,13 +53,6 @@ def Horizon.toScheduleDuration (h : Horizon) (u : Unit.Scale)
   {
     val := units
     unit := u
-    nonneg := by
-      unfold units
-      apply Int.ediv_nonneg
-      · apply Int.ediv_nonneg
-        · exact vd.nonneg_dur
-        · exact Int.le_of_lt h.atomicDur_pos
-      · exact Int.le_of_lt u.pos
   }
 
 def Horizon.toStandardDuration (h : Horizon) (d : Duration) :
@@ -76,14 +61,6 @@ def Horizon.toStandardDuration (h : Horizon) (d : Duration) :
 
 theorem Duration.intDur_lt_of_lt {a b : Std.Time.Duration} (h : a > b) :
     intDur a > intDur b :=
-  h
-
-theorem Duration.intDur_lt_of_le {a b : Std.Time.Duration} (h : a ≤ b) :
-    intDur a ≤ intDur b :=
-  h
-
-theorem Timestamp.unixInt_lt_of_lt {a b : Std.Time.Timestamp} (h : a > b) :
-    unixInt a > unixInt b :=
   h
 
 theorem Timestamp.unixInt_lt_of_le {a b : Std.Time.Timestamp} (h : a ≤ b) :
@@ -109,36 +86,6 @@ def Horizon.ofStandardTime (start finish : Std.Time.Timestamp)
     startTimes_pos := Int.le_refl 0
   }
 
-theorem Horizon.toScheduleTime_val_mono
-  (h : Horizon) (u : Unit.Scale) {a b : h.ValidTimestamp u}
-  (hab : a.time ≥ b.time) :
-    (h.toScheduleTime u a).val ≥ (h.toScheduleTime u b).val := by
-  apply Int.ediv_le_ediv
-  · have h1 := h.atomicDur_pos
-    have h2 : (0 : ℤ) < u.val := by exact_mod_cast u.pos
-    exact mul_pos h2 h1
-  · exact Int.sub_le_sub_right (Timestamp.unixInt_lt_of_le hab) _
-
-theorem Horizon.toScheduleTime_val_anti
-  (h : Horizon) (u : Unit.Scale) {a b : h.ValidTimestamp u}
-  (hab : a.time ≤ b.time) :
-    (h.toScheduleTime u a).val ≤ (h.toScheduleTime u b).val :=
-  h.toScheduleTime_val_mono u hab
-
-theorem Horizon.toScheduleDuration_val_mono
-  (h : Horizon) (u : Unit.Scale) {a b : h.ValidDuration u}
-  (hab : a.duration ≥ b.duration) :
-    (h.toScheduleDuration u a).val ≥ (h.toScheduleDuration u b).val := by
-  apply Int.ediv_le_ediv (by exact_mod_cast u.pos)
-  apply Int.ediv_le_ediv h.atomicDur_pos
-  exact Duration.intDur_lt_of_le hab
-
-theorem Horizon.toScheduleDuration_val_anti
-  (h : Horizon) (u : Unit.Scale) {a b : h.ValidDuration u}
-  (hab : a.duration ≤ b.duration) :
-    (h.toScheduleDuration u a).val ≤ (h.toScheduleDuration u b).val :=
-  h.toScheduleDuration_val_mono u hab
-
 structure Event (H : Horizon) (u : Unit.Scale) where
   start : H.ValidTimestamp u
   finish : H.ValidTimestamp u
@@ -157,19 +104,6 @@ def Event.mapOverUnits (e : Event H u) (map : Time → α) :=
       let cur := map {
         val := i
         unit := u
-        nonneg := by
-          unfold i
-          have finish_ge_start : finish.val ≥ start.val := by
-            apply Horizon.toScheduleTime_val_mono
-            exact e.in_order
-          have finish_nonneg : finish.val - start.val ≥ 0 := by
-            apply Int.sub_nonneg.mpr
-            exact finish_ge_start
-          have h : (remaining : ℤ) ≤ (finish.val - start.val).toNat :=
-            Int.ofNat_le.mpr rem_in_range
-          rw [Int.toNat_of_nonneg finish_nonneg] at h
-          have := start.nonneg
-          omega
       }
       let next := iter (remaining - 1)
         (Nat.le_trans (Nat.sub_le remaining 1) rem_in_range)

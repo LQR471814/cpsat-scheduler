@@ -9,12 +9,18 @@ namespace CpsatScheduler
 
 open CpsatSolver
 
+public structure StartRangeRequest where
+  label : Option String
+  after : CpsatSolver.Int64
+  before : CpsatSolver.Int64
+
 public structure Model (α : Type) where
   raw : Model.Raw Unit
   lastTaskID : ℕ
   time : TimeConfig
   tasks : Std.TreeMap ℕ (Task time)
   result : α
+  startRanges : List StartRangeRequest := []
 
 public def Model.empty (time : TimeConfig) : Model Unit := {
   raw := Model.Raw.empty
@@ -22,6 +28,7 @@ public def Model.empty (time : TimeConfig) : Model Unit := {
   tasks := Std.TreeMap.empty
   time := time
   result := ()
+  startRanges := []
 }
 
 @[expose] public def Model.units (m : Model α) :=
@@ -42,69 +49,36 @@ public def Model.setObjective (m : Model α) (o : Objective) :
 public def Model.addTask (m : Model α)
   (label : Option String)
   (start : UnitAwareIntVar m.units)
-  (demand cost : IntVar)
-  (start_in_horizon :
-    m.horizon.contains_interval start.intVar.domainHull := by native_decide) :
+  (demand cost : IntVar) :
     Model (Task m.time) :=
   let task : Task m.time := {
     id := m.nextTaskID
-    label, start, demand, cost, start_in_horizon
+    label, start, demand, cost
   }
   { m with
     result := task
     lastTaskID := m.nextTaskID
     tasks := m.tasks.insert m.nextTaskID task }
 
-public def ValidStartConstraints {H : Horizon} {unit : Unit.Scale}
-  (startAfter startBefore : Option (H.ValidTimestamp unit)) :=
-  match startAfter, startBefore with
-  | .some startAfter, .some startBefore =>
-    unixInt startAfter.time < unixInt startBefore.time
-  | _, _ => True
-
-instance : Decidable (ValidStartConstraints b a) := by
-  unfold ValidStartConstraints
-  split
-  repeat infer_instance
-
 public structure StartVarConfig (m : Model α) where
   label : Option String := .none
   unit : m.units.elem
   startAfter : Option (m.horizon.ValidTimestamp ↑unit)
   startBefore : Option (m.horizon.ValidTimestamp ↑unit)
-  left_lt_right : ValidStartConstraints startAfter startBefore
 
 public def Model.startVar (m : Model α) (cfg : StartVarConfig m) :
     Model (UnitAwareIntVar m.units) :=
-  let left : CpsatSolver.Int64 := match cfg.startAfter with
-    | .some startAfter =>
-      let result := m.horizon.toScheduleTime cfg.unit startAfter
-      result.toInt64
+  let rawLeft : CpsatSolver.Int64 := match cfg.startAfter with
+    | .some startAfter => (m.horizon.toScheduleTime cfg.unit startAfter).toInt64
     | .none => m.horizon.start
-  let right : CpsatSolver.Int64 := match cfg.startBefore with
-    | .some startBefore =>
-      let result := m.horizon.toScheduleTime cfg.unit startBefore
-      result.toInt64
+  let rawRight : CpsatSolver.Int64 := match cfg.startBefore with
+    | .some startBefore => (m.horizon.toScheduleTime cfg.unit startBefore).toInt64
     | .none => m.horizon.end
-  have left_le_right : left ≤ right := by
-    unfold left right
-    cases h₁ : cfg.startAfter with
-    | none =>
-      cases h₂ : cfg.startBefore with
-      | none => exact m.horizon.startTimes.left_le_right
-      | some before => exact before.within_bounds.1
-    | some after =>
-      cases h₂ : cfg.startBefore with
-      | none => exact after.within_bounds.2
-      | some before =>
-        have h : after.time ≤ before.time := by
-          have h' := cfg.left_lt_right
-          rw [h₁, h₂] at h'
-          unfold ValidStartConstraints at h'
-          simp only at h'
-          apply Int.le_of_lt at h'
-          exact h'
-        exact m.horizon.toScheduleTime_val_anti ↑cfg.unit h
+  -- Ordered unconditionally; a reversed range is reported at solve time.
+  let left := Int64.min' rawLeft rawRight
+  let right := Int64.max' rawLeft rawRight
+  have left_le_right : left ≤ right :=
+    le_trans (Int64.min'_le_left rawLeft rawRight) (Int64.le_max'_left rawLeft rawRight)
   let domain : NonemptyDomain := {
     domain := {
       intervals := [
@@ -121,6 +95,8 @@ public def Model.startVar (m : Model α) (cfg : StartVarConfig m) :
   let raw := m.raw.newIntVar domain cfg.label
   { m with
       raw := raw.withResult ()
+      startRanges := { label := cfg.label, after := rawLeft, before := rawRight } ::
+        m.startRanges
       result := {
         intVar := raw.result
         scale := cfg.unit
@@ -130,8 +106,28 @@ public structure Solution where
   model : Model Unit
   raw : CpsatSolver.Solution
 
+public def Model.horizonErrors (m : Model α) : List String :=
+  m.tasks.toList.filterMap fun (_, task) =>
+    if m.horizon.contains_interval task.start.intVar.domainHull then none
+    else
+      let name := task.label.getD (toString task.id)
+      some s!"task {name}: start domain \
+[{task.start.intVar.domainHull.left.val}, {task.start.intVar.domainHull.right.val}] \
+is outside the horizon [{m.horizon.start.val}, {m.horizon.end.val}]"
+
+public def Model.startOrderErrors (m : Model α) : List String :=
+  m.startRanges.filterMap fun r =>
+    if r.after.val ≤ r.before.val then none
+    else
+      let name := r.label.getD "<unlabeled>"
+      some s!"start range {name}: after {r.after.val} is greater than before {r.before.val}"
+
 public def Model.solve (m : Model α) (py : Python.DaemonProcess) :
     EIO String Solution := do
+  match m.horizonErrors ++ m.startOrderErrors with
+  | [] => pure ()
+  | errors =>
+    throw s!"model validation failed:\n{String.intercalate "\n" errors}"
   let model ← m.raw.finalize?
     |> Except.mapError (s!"finalize model: {·}")
     |> EIO.ofExcept

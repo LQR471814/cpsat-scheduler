@@ -37,7 +37,6 @@ structure Task (P : TimeConfig) where
   start : CpsatSolver.UnitAwareIntVar P.units
   demand : CpsatSolver.IntVar
   cost : CpsatSolver.IntVar
-  start_in_horizon : P.horizon.contains_interval start.intVar.domainHull
 
 def Task.unit (t : Task T) := t.start.scale
 
@@ -85,7 +84,6 @@ instance {T : TimeConfig} (t : Task T) (x : ℤ) : Decidable (Task.MemDemand t x
 structure Time where
   val : ℤ
   unit : Unit.Scale
-  nonneg : 0 ≤ val
 deriving DecidableEq
 
 def Time.toInt64 (t : Time) : CpsatSolver.Int64 :=

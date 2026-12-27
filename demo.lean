@@ -28,12 +28,10 @@ def buildTask (m : Model α) (startCfg : StartVarConfig m)
   (costCfg : Constraints.CostDemand.Table) :=
   let m := m.startVar startCfg
   let start := m.result
-  fun (start_in_horizon : m.horizon.contains_interval
-    m.result.intVar.domainHull) =>
-    let m := m.costDemandVars costCfg .always
-    m.addTask .none start
-      m.result.demand
-      m.result.cost start_in_horizon
+  let m := m.costDemandVars costCfg .always
+  m.addTask .none start
+    m.result.demand
+    m.result.cost
 
 namespace TaskCostSum
 
@@ -122,16 +120,14 @@ def model : (Model Unit) × (Solution → IO Unit) :=
     startBefore := .none
     label := .some "task 1"
     unit := StandardUnits.atomic
-    left_lt_right := by native_decide
-  } costTable (by native_decide)
+  } costTable
   let t1 := m.result
   let m := buildTask m {
     startAfter := .none
     startBefore := .none
     label := .some "task 2"
     unit := StandardUnits.atomic
-    left_lt_right := by native_decide
-  } costTable (by native_decide)
+  } costTable
   let t2 := m.result
   let m := m.setObjective (.minimize (.add t1.cost t2.cost))
   (
