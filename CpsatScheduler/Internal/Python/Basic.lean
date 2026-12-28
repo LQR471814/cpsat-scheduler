@@ -115,8 +115,8 @@ inductive Literal where
   | int (val : ℤ)
   | float (val : Float)
   | str (val : String)
-  | array (elems : Array Expr)
-  | dict (pairs : Array (Expr × Expr))
+  | array (elems : List Expr)
+  | dict (pairs : List (Expr × Expr))
   | none
 
 inductive Expr where
@@ -125,7 +125,7 @@ inductive Expr where
   | lit (literal : Literal)
   | index (expr : Expr) (value : Expr)
   | slice (left right : Option Expr)
-  | call (expr : Expr) (args : Array Expr) (kwargs : Array Kwarg)
+  | call (expr : Expr) (args : List Expr) (kwargs : List Kwarg)
   | add (left : Expr) (right : Expr)
   | sub (left : Expr) (right : Expr)
   | mul (left : Expr) (right : Expr)
@@ -162,11 +162,11 @@ def Literal.repr (lit : Literal) : String :=
   | .str s => s!"\"{s}\""
   | .array elems =>
     let elemStr := elems.map (fun e => e.repr)
-    let joined := String.intercalate ", " elemStr.toList
+    let joined := String.intercalate ", " elemStr
     s!"[{joined}]"
   | .dict pairs =>
     let pairsStr := pairs.map (fun pair => s!"{pair.fst.repr}: {pair.snd.repr}");
-    let joined := String.intercalate ", " pairsStr.toList;
+    let joined := String.intercalate ", " pairsStr;
     s!"\{{joined}}"
   | .none => "None"
 termination_by sizeOf lit
@@ -175,7 +175,7 @@ decreasing_by
   all_goals
     first
     | decreasing_trivial
-    | have hpair := Array.sizeOf_lt_of_mem ‹_›
+    | have hpair := List.sizeOf_lt_of_mem ‹_›
       cases pair
       simp_all
       omega
@@ -195,7 +195,7 @@ def Expr.repr (expr : Expr) : String :=
   | .call e args kwargs =>
     let args := args.map (fun (x : Expr) => x.repr)
     let kwargs := kwargs.map (fun (x : Kwarg) => x.repr)
-    let joined := ", ".intercalate (args ++ kwargs).toList;
+    let joined := ", ".intercalate (args ++ kwargs);
     s!"{e.repr}({joined})"
   | .add left right => s!"({left.repr} + {right.repr})"
   | .sub left right => s!"({left.repr} - {right.repr})"
@@ -234,13 +234,13 @@ def NameAs.repr (a : NameAs) : String :=
   | Option.none => a.name.val
 
 inductive Import where
-  | basicForm (pkg : Array ValidName) (as : Option ValidName)
-  | fromForm (pkg : Array ValidName) (names : Array NameAs)
+  | basicForm (pkg : List ValidName) (as : Option ValidName)
+  | fromForm (pkg : List ValidName) (names : List NameAs)
 
 def Import.repr (i : Import) := match i with
   | basicForm pkg as =>
     let path := String.intercalate "."
-      (pkg.map (fun (x : ValidName) => x.val)).toList
+      (pkg.map (fun (x : ValidName) => x.val))
     match as with
     | Option.some asName =>
       s!"import {path} as {asName.val}"
@@ -248,28 +248,28 @@ def Import.repr (i : Import) := match i with
       s!"import {path}"
   | fromForm pkg importedNames =>
     let path := String.intercalate "."
-      (pkg.map (fun (x : ValidName) => x.val)).toList
+      (pkg.map (fun (x : ValidName) => x.val))
     let importedNames := String.intercalate ", "
-      (importedNames.map (fun (x : NameAs) => x.repr)).toList
+      (importedNames.map (fun (x : NameAs) => x.repr))
     s!"from {path} import {importedNames}"
 
 mutual
 
 inductive IfContinuation where
   | elif (case : IfStatement)
-  | «else» (body : Array Statement)
+  | «else» (body : List Statement)
 
 structure IfStatement where
   cond : Expr
-  body : Array Statement
+  body : List Statement
   next : Option IfContinuation
 
 inductive Statement where
   | importLine (i : Import)
   | exprLine (e : Expr)
   | assignLine (lhs : Expr) (rhs : Expr)
-  | whileLine (cond : Expr) (body : Array Statement)
-  | forLine (it : Expr) (rng : Expr) (body : Array Statement)
+  | whileLine (cond : Expr) (body : List Statement)
+  | forLine (it : Expr) (rng : Expr) (body : List Statement)
   | ifLine (cases : IfStatement)
   | returnLine (e : Expr)
   | breakLine
@@ -285,9 +285,9 @@ def indent (s : String) : String :=
   s.replace "\n" "\n\t"
 
 @[expose]
-def Block.repr (b : Array Statement) : String :=
+def Block.repr (b : List Statement) : String :=
   let lines := "\n".intercalate
-    (b.map (fun x => x.repr)).toList
+    (b.map (fun x => x.repr))
   indent s!"\t{lines}"
 termination_by sizeOf b
 
@@ -343,27 +343,27 @@ instance : DecidableLE Python.Statement :=
 
 @[expose]
 def print (expr : Expr) : Expr :=
-  .call (.id StdName.print) #[ expr ]
-    #[ ⟨StdName.flush, .lit (.bool true)⟩ ]
+  .call (.id StdName.print) [ expr ]
+    [ ⟨StdName.flush, .lit (.bool true)⟩ ]
 
 structure Script where
-  statements : Array Statement
+  statements : List Statement
 
 @[expose]
 def Script.repr (s : Script) : String :=
   String.intercalate "\n"
-    (s.statements.map (fun stmt => stmt.repr)).toList
+    (s.statements.map (fun stmt => stmt.repr))
 
 @[expose]
 def Script.serializeJson (expr : Expr) : Script :=
-  ⟨#[
+  ⟨[
     -- import json
     .importLine (Import.fromForm
-      #[StdName.json]
-      #[ .unaliased StdName.dumps ]),
+      [StdName.json]
+      [ .unaliased StdName.dumps ]),
     -- print(dumps(...))
     .exprLine (print
-      (.call (.id StdName.dumps) #[ expr ] #[]))
+      (.call (.id StdName.dumps) [ expr ] []))
   ]⟩
 
 end Python

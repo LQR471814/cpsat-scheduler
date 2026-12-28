@@ -16,15 +16,15 @@ public structure Point where
   encodedCost : CpsatSolver.Int64
 deriving DecidableEq
 
-@[expose] public def PointsInDomain (points : Array Point)
+@[expose] public def PointsInDomain (points : List Point)
   (demand cost : NonemptyDomain) : Prop :=
     ∀ p ∈ points,
       ↑p.timeDemanded ∈ demand ∧
       ↑p.encodedCost ∈ cost
 
 public structure Table where
-  points : Array Point
-  nonempty : points.size > 0
+  points : List Point
+  nonempty : points.length > 0
   demand : NonemptyDomain
   cost : NonemptyDomain
   within : PointsInDomain points demand cost
@@ -82,7 +82,7 @@ public def Table.ofPERT (params : PERTParams) : Table :=
   let denominator := Float.ofNat (points - 1)
   let first := point opt.val totalCost.val
   let last := point pes.val 0
-  let between := Array.range interpolated |>.map (fun step =>
+  let between := (List.range interpolated).map (fun step =>
     let step := (Float.ofNat step) + 1.0
     let p := step / denominator
     let offset := if opt = pes then
@@ -97,7 +97,7 @@ public def Table.ofPERT (params : PERTParams) : Table :=
       (d.ppf (p ^ (1.0 / 3.0))).ceil.toUInt64.toNat
     let cost := (Float.ofInt totalCost.val * (1 - p)).toInt64.toInt
     point (opt.val + offset) cost)
-  let rows := #[first] ++ between ++ #[last]
+  let rows := [first] ++ between ++ [last]
   {
     points := rows.map Subtype.val
     nonempty := by simp [rows]
@@ -105,7 +105,7 @@ public def Table.ofPERT (params : PERTParams) : Table :=
     cost := NonemptyDomain.interval costRange
     within := by
       intro p hp
-      obtain ⟨row, _, rfl⟩ := Array.mem_map.mp hp
+      obtain ⟨row, _, rfl⟩ := List.mem_map.mp hp
       exact ⟨(Domain.mem_interval _ _).mpr row.property.1,
         (Domain.mem_interval _ _).mpr row.property.2⟩
   }
@@ -114,7 +114,7 @@ public def Table.ofPERT (params : PERTParams) : Table :=
     Vector CpsatSolver.Int64 2 :=
   #v[p.timeDemanded, p.encodedCost]
 
-instance (points : Array Point) (demand costDom : NonemptyDomain) :
+instance (points : List Point) (demand costDom : NonemptyDomain) :
     Decidable (PointsInDomain points demand costDom) := by
   unfold PointsInDomain
   change Decidable (∀ p ∈ points,
@@ -123,8 +123,8 @@ instance (points : Array Point) (demand costDom : NonemptyDomain) :
   infer_instance
 
 public def Table.ofPoints? (demand cost : NonemptyDomain)
-  (points : Array Point)
-  (nonempty : points.size > 0) :
+  (points : List Point)
+  (nonempty : points.length > 0) :
     Option Table :=
   if h : PointsInDomain points demand cost then
     some ⟨points, nonempty, demand, cost, h⟩
@@ -143,14 +143,14 @@ public def Table.constrain (table : Table)
       targetVars
       (table.points.map (fun p => Point.toVector p))
       (by
-        -- size of a mapped array equals the size of the original
-        rw [Array.size_map]
+        -- length of a mapped list equals the length of the original
+        rw [List.length_map]
         exact table.nonempty)
       (by
           -- every mapped row lies within the corresponding variable's domain
         intro row hrow i
         -- `row` comes from mapping `toVector` over the table points
-        rw [Array.mem_map] at hrow
+        rw [List.mem_map] at hrow
         obtain ⟨p, hp, hpr⟩ := hrow
         subst hpr
         -- `targetVars` has exactly two entries, so `i` is 0 or 1
@@ -184,10 +184,11 @@ public structure CostDemand where
 
 public def Model.costDemandVars (m : Model α)
   (table : Constraints.CostDemand.Table)
-  (enforcement : CpsatSolver.Constraint.Enforcement) : Model CostDemand :=
-  let raw := m.raw.newIntVar table.demand
+  (enforcement : CpsatSolver.Constraint.Enforcement)
+  (costLabel demandLabel : Option String := .none) : Model CostDemand :=
+  let raw := m.raw.newIntVar table.demand demandLabel
   let demand := raw.result
-  let raw := raw.newIntVar table.cost
+  let raw := raw.newIntVar table.cost costLabel
   let cost := raw.result
   let raw := raw.addConstraint
     (table.constrain demand cost enforcement

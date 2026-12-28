@@ -85,15 +85,15 @@ deriving DecidableEq
 
 inductive Constraint.Enforcement where
   | always
-  | onlyWhenAll (literals : Array BoolLit) (h : literals ≠ #[])
+  | onlyWhenAll (literals : List BoolLit) (h : literals ≠ [])
 deriving DecidableEq
 
 inductive Constraint.Variant where
   | bounded_linear (expr : BoundedLinearExpr)
   | max_equality
     (target : LinearExpr)
-    (exprs : Array LinearExpr)
-    (nonempty : exprs.size > 0 := by native_decide)
+    (exprs : List LinearExpr)
+    (nonempty : exprs.length > 0 := by native_decide)
   | div_eq
     (target : LinearExpr)
     (numerator : LinearExpr)
@@ -101,20 +101,20 @@ inductive Constraint.Variant where
     (divisor_pos : (0 : ℤ) < divisor := by native_decide)
   | allowed_assignments {n : Nat}
     (vars : Vector IntVar n)
-    (rows : Array (Vector Int64 n))
-    (nonempty : rows.size > 0 := by native_decide)
+    (rows : List (Vector Int64 n))
+    (nonempty : rows.length > 0 := by native_decide)
     (within_domain :
       ∀ row ∈ rows,
       ∀ i : Fin vars.size,
         (row[i].val : ℤ) ∈ vars[i].domain.domain
       := by native_decide)
   | cumulative
-    (items : Array Constraint.CumulativeItem)
+    (items : List Constraint.CumulativeItem)
     (capacity : LinearExpr)
-  | bool_and (terms : Array BoolLit)
-    (nonempty : terms.size > 0)
-  | bool_or (terms : Array BoolLit)
-    (nonempty : terms.size > 0)
+  | bool_and (terms : List BoolLit)
+    (nonempty : terms.length > 0)
+  | bool_or (terms : List BoolLit)
+    (nonempty : terms.length > 0)
   | implication (src : BoolLit) (dst : BoolLit)
 deriving DecidableEq
 

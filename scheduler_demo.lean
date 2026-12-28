@@ -46,7 +46,7 @@ private def demoModel : Except String CpsatSolver.Model := do
   let bInterval := next.result
   let next := addTaskInterval next "task_c_interval" cStart cDemand
   let cInterval := next.result
-  let items := #[aInterval, bInterval, cInterval]
+  let items := [aInterval, bInterval, cInterval]
   let next := next.addConstraint {
     enforcement := .always
     variant := .cumulative items (.const (Int64.of 16))
@@ -68,7 +68,7 @@ private def report (status : Solution) : IO Unit :=
 def main : IO Unit := do
   let model ← EIO.ofExcept demoModel |>.toIO IO.userError
   let executable := (← IO.getEnv "CPSAT_PYTHON").getD ".venv/bin/python3"
-  let py ← Python.DaemonProcess.spawn ⟨executable⟩ #[]
+  let py ← Python.DaemonProcess.spawn ⟨executable⟩ []
   try
     let status ← CpsatSolver.Model.solve model py |>.toIO IO.userError
     report status

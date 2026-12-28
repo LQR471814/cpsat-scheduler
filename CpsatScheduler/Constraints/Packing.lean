@@ -16,7 +16,8 @@ structure Alloc where
 
 def addItem (model : Model.Raw α) (start demand : LinearExpr)
     (label : Option String := none) : Model.Raw Constraint.CumulativeItem :=
-  let next := model.newFixedSizeIntervalVar start (int 1) (label := label)
+  let next := model.newFixedSizeIntervalVar start (int 1)
+    (by native_decide) (label := label)
   next.withResult { interval := next.result, demand }
 
 def addAlloc (model : Model.Raw α) (alloc : Alloc) :
@@ -24,10 +25,10 @@ def addAlloc (model : Model.Raw α) (alloc : Alloc) :
   addItem model (.const alloc.bucket) (.const alloc.value)
 
 private def packLayer {P : TimeConfig} (model : Model.Raw α)
-    (layer : P.units.elem) (tasks : Array (Task P))
-    (allocs : Array Alloc) : Except String (Model.Raw α) := do
+    (layer : P.units.elem) (tasks : List (Task P))
+    (allocs : List Alloc) : Except String (Model.Raw α) := do
   let mut model := model
-  let mut items := #[]
+  let mut items := []
   for task in tasks do
     if h : task.unit.val ≤ layer.val then
       let start := LinearExpr.var task.start.intVar
@@ -50,13 +51,13 @@ private def packLayer {P : TimeConfig} (model : Model.Raw α)
           else
             throw s!"invalid packing ratio for task {task.id}"
       let item := addItem next layerStart (.var task.demand)
-      items := items.push item.result
+      items := items ++ [item.result]
       model := item.withResult model.result
   for alloc in allocs do
     if (alloc.bucket : ℤ) < 0 || (alloc.value : ℤ) < 0 || (alloc.value : ℤ) > layer.val.val then
       throw s!"invalid blocked allocation in bucket {alloc.bucket.val} at scale {layer.val.val}"
     let item := addAlloc model alloc
-    items := items.push item.result
+    items := items ++ [item.result]
     model := item.withResult model.result
   if items.isEmpty then
     return model
@@ -65,13 +66,13 @@ private def packLayer {P : TimeConfig} (model : Model.Raw α)
     variant := .cumulative items (.const (layer.val : CpsatSolver.Int64))
   }
 
-def pack {P : TimeConfig} (model : Model.Raw α) (tasks : Array (Task P))
-    (allocs : Array Alloc) (allocUnit : P.units.elem) :
+def pack {P : TimeConfig} (model : Model.Raw α) (tasks : List (Task P))
+  (allocs : List Alloc) (allocUnit : P.units.elem) :
     Except String (Model.Raw α) := do
   let mut model := model
   for u in (Unit.Scale.sort P.units.set).attach do
     let layer : P.units.elem := ⟨u.val, Unit.Scale.mem_sort u.val u.property⟩
-    model ← packLayer model layer tasks (if layer = allocUnit then allocs else #[])
+    model ← packLayer model layer tasks (if layer = allocUnit then allocs else [])
   return model
 
 end CpsatScheduler.Constraints.Cumulative

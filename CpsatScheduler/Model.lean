@@ -1,6 +1,7 @@
 module
 
 public import CpsatScheduler.Time
+public import CpsatScheduler.Constraints.Packing
 import Std.Data.TreeMap.Basic
 import all Std.Time.DateTime.Timestamp
 import all Std.Time.Duration
@@ -41,6 +42,12 @@ def Model.nextTaskID (m : Model α) : ℕ := m.lastTaskID + 1
 
 public def Model.withResult (m : Model α) (res : β) : Model β :=
   { m with result := res }
+
+public def Model.newIntVar (m : Model α) := m.raw.newIntVar
+public def Model.newBoolVar (m : Model α) := m.raw.newBoolVar
+public def Model.newFixedSizeIntervalVar (m : Model α) :=
+  m.raw.newFixedSizeIntervalVar
+public def Model.addConstraint (m : Model α) := m.raw.addConstraint
 
 public def Model.setObjective (m : Model α) (o : Objective) :
     Model Unit :=
@@ -102,6 +109,9 @@ public def Model.startVar (m : Model α) (cfg : StartVarConfig m) :
         scale := cfg.unit
       } }
 
+public def Model.pack {P : TimeConfig} (m : Model α) :=
+  Constraints.Cumulative.pack (P := P) m.raw
+
 public structure Solution where
   model : Model Unit
   raw : CpsatSolver.Solution
@@ -111,8 +121,8 @@ public def Model.horizonErrors (m : Model α) : List String :=
     if m.horizon.contains_interval task.start.intVar.domainHull then none
     else
       let name := task.label.getD (toString task.id)
-      some s!"task {name}: start domain \
-[{task.start.intVar.domainHull.left.val}, {task.start.intVar.domainHull.right.val}] \
+      some s!"task {name}: start domain
+[{task.start.intVar.domainHull.left.val}, {task.start.intVar.domainHull.right.val}]
 is outside the horizon [{m.horizon.start.val}, {m.horizon.end.val}]"
 
 public def Model.startOrderErrors (m : Model α) : List String :=

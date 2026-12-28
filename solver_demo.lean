@@ -7,9 +7,9 @@ import Std.Data.TreeMap.Basic
 
 open CpsatSolver
 
-def cubeDomainX : NonemptyDomain := NonemptyDomain.of (Domain.ofInts #[1, 4, 7])
-def cubeDomainY : NonemptyDomain := NonemptyDomain.of (Domain.ofInts #[2, 4, 5, 7, 9])
-def cubeDomainZ : NonemptyDomain := NonemptyDomain.of (Domain.ofInts #[1, 2, 3, 6, 9])
+def cubeDomainX : NonemptyDomain := NonemptyDomain.of (Domain.ofInts [1, 4, 7])
+def cubeDomainY : NonemptyDomain := NonemptyDomain.of (Domain.ofInts [2, 4, 5, 7, 9])
+def cubeDomainZ : NonemptyDomain := NonemptyDomain.of (Domain.ofInts [1, 2, 3, 6, 9])
 
 def cubeBuilder : Model.Raw (IntVar × IntVar × IntVar) :=
   let m := Model.Raw.empty
@@ -42,7 +42,7 @@ def solveCube (py : Python.DaemonProcess) : EIO String SolveStatus := do
 def main : IO Unit := do
   let py ← Python.DaemonProcess.spawn {
     path := ".venv/bin/python3"
-  } #[]
+  } []
   try
     let solution ← solveCube py
       |> EIO.toIO (fun err => IO.Error.mkOtherError 1 err)

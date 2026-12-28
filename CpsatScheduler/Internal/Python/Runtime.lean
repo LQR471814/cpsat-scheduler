@@ -11,50 +11,50 @@ namespace Python
 structure Runtime where
   path : String
 
-private def daemonFrontmatter : Array Statement := #[
+private def daemonFrontmatter : List Statement := [
   -- import sys
-  .importLine (Import.basicForm #[StdName.sys] none),
+  .importLine (Import.basicForm [StdName.sys] none),
 ]
 
-private def daemonRuntime : Array Statement :=
+private def daemonRuntime : List Statement :=
   let chars := ValidName.of "__chars"
   let c := ValidName.of "__c"
   let code := ValidName.of "__code"
-  #[
+  [
     .exprLine (print (.lit (.str "init"))),
     -- chars = []
-    .assignLine (.id chars) (.lit (.array #[])),
+    .assignLine (.id chars) (.lit (.array [])),
     -- while True:
     .whileLine (.lit (.bool true))
-      #[
+      [
         -- del chars[:]
         .delLine (.index (.id chars) (.slice .none .none)),
         -- c = None
         .assignLine (.id c) (.lit .none),
         .whileLine (.lit (.bool true))
-          #[
+          [
             -- c = sys.stdin.read(1)
             .assignLine (.id c) (.call
               (.dot (.dot (.id StdName.sys) StdName.stdin) StdName.read)
-              #[ .lit (.int 1) ]
-              #[]),
+              [ .lit (.int 1) ]
+              []),
             -- if c == '\0':
             --   break
             .ifLine {
               cond := .eq (.id c) (.lit (.str "\\0"))
-              body := #[ .breakLine ]
+              body := [ .breakLine ]
               next := .none
             },
             -- chars.append(c)
             (.exprLine (.call
               (.dot (.id chars) StdName.append)
-              #[ .id c ] #[]))
+              [ .id c ] []))
           ],
         -- exec("".join(chars))
         .exprLine
           (.call (.id StdName.exec)
-            #[ .call (.dot (.lit (.str "")) StdName.join)
-              #[ .id chars ] #[] ] #[])
+            [ .call (.dot (.lit (.str "")) StdName.join)
+              [ .id chars ] [] ] [])
       ]
   ]
 
@@ -68,7 +68,7 @@ def DaemonProcess.stdioConfig : IO.Process.StdioConfig :=
 structure DaemonProcess where
   child : IO.Process.Child DaemonProcess.stdioConfig
 
-def DaemonProcess.spawn (r : Runtime) (init : Array Statement) :
+def DaemonProcess.spawn (r : Runtime) (init : List Statement) :
     IO DaemonProcess := do
   let script : Script := {
     statements := daemonFrontmatter ++ init ++ daemonRuntime

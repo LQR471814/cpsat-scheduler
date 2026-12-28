@@ -53,7 +53,7 @@ def Model.Raw.newBoolVar (m : Model.Raw α)
 
 def Model.Raw.newFixedSizeIntervalVar (m : Model.Raw α)
   (start : LinearExpr) (size : Int64)
-  (size_nonneg : (0 : ℤ) ≤ size := by native_decide)
+  (size_nonneg : (0 : ℤ) ≤ size)
   (label : Option String := none) :
     Model.Raw FixedSizeIntervalVar :=
   let v : FixedSizeIntervalVar := { id := m.nextID, start, size, size_nonneg, label }

@@ -29,6 +29,9 @@ structure Int64 where
   val : ℤ
 deriving DecidableEq
 
+instance : OfNat Int64 n where
+  ofNat := ⟨n⟩
+
 @[expose]
 def Int64.of (n : ℤ) : Int64 :=
   ⟨n⟩

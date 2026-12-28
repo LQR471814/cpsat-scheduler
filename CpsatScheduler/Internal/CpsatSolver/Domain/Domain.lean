@@ -234,9 +234,9 @@ theorem Domain.canonicalize_cons_ne_nil (x : Interval) (xs : List Interval) :
   Domain.mergeOne_ne_nil x (Domain.canonicalize xs)
 
 @[expose]
-def Domain.ofInts (xs : Array ℤ) : Domain :=
+def Domain.ofInts (xs : List ℤ) : Domain :=
   xs.map (fun x => Interval.ofValue ⟨x⟩)
-  |> (Domain.ofList ·.toList)
+  |> Domain.ofList
 
 @[expose]
 def Domain.insert (d : Domain) (i : Interval) : Domain :=

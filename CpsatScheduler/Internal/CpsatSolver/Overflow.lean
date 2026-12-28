@@ -54,19 +54,19 @@ def Constraint.Variant.overflowErrors (where_ : String) :
   | .bounded_linear expr => BoundedLinearExpr.overflowErrors where_ expr
   | .max_equality target exprs _ =>
     (LinearExpr.overflowError s!"{where_} target" target).toList ++
-    (exprs.toList.flatMap fun e =>
+    (exprs.flatMap fun e =>
       (LinearExpr.overflowError s!"{where_} operand" e).toList)
   | .div_eq target numerator divisor _ =>
     (LinearExpr.overflowError s!"{where_} target" target).toList ++
     (LinearExpr.overflowError s!"{where_} numerator" numerator).toList ++
     (Int64.overflowError s!"{where_} divisor" divisor).toList
   | .allowed_assignments _ rows _ _ =>
-    rows.toList.flatMap fun row =>
+    rows.flatMap fun row =>
       row.toList.flatMap fun n =>
         (Int64.overflowError s!"{where_} assignment entry" n).toList
   | .cumulative items capacity =>
     (LinearExpr.overflowError s!"{where_} capacity" capacity).toList ++
-    (items.toList.flatMap (Constraint.CumulativeItem.overflowErrors where_))
+    (items.flatMap (Constraint.CumulativeItem.overflowErrors where_))
   | .bool_and _ _ => []
   | .bool_or _ _ => []
   | .implication _ _ => []
