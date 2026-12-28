@@ -21,7 +21,7 @@ theorem NonemptyDomain.mem_hull (d : NonemptyDomain) {x : ℤ}
   Domain.mem_hull d.domain d.nonempty hx
 
 @[expose]
-def NonemptyDomain.singleton (v : Int64) : NonemptyDomain :=
+def NonemptyDomain.singleton (v : ℤ) : NonemptyDomain :=
   ⟨Domain.singleton v, by simp [Domain.singleton]⟩
 
 @[expose]
@@ -29,11 +29,11 @@ def NonemptyDomain.interval (i : Interval) : NonemptyDomain :=
   ⟨Domain.interval i, by simp [Domain.interval]⟩
 
 @[expose]
-def NonemptyDomain.min (d : NonemptyDomain) : Int64 :=
+def NonemptyDomain.min (d : NonemptyDomain) : ℤ :=
   (d.domain.intervals.head d.nonempty).left
 
 @[expose]
-def NonemptyDomain.max (d : NonemptyDomain) : Int64 :=
+def NonemptyDomain.max (d : NonemptyDomain) : ℤ :=
   (d.domain.intervals.getLast d.nonempty).right
 
 theorem NonemptyDomain.hull_interval_eq {i : Interval}

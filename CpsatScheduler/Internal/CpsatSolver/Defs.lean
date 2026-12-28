@@ -34,9 +34,9 @@ deriving DecidableEq
 
 inductive LinearExpr.Raw where
   | fromVar (value : IntVar)
-  | fromConst (value : Int64)
+  | fromConst (value : ℤ)
   | fromNeg (a : LinearExpr.Raw)
-  | fromMulConst (a : LinearExpr.Raw) (v : Int64)
+  | fromMulConst (a : LinearExpr.Raw) (v : ℤ)
   | fromAdd (a b : LinearExpr.Raw)
   | fromSub (a b : LinearExpr.Raw)
 deriving DecidableEq
@@ -63,7 +63,7 @@ deriving DecidableEq
 structure FixedSizeIntervalVar where
   id : ℕ
   start : LinearExpr
-  size : Int64
+  size : ℤ
   size_nonneg : (0 : ℤ) ≤ size
   label : Option String := none
 deriving DecidableEq
@@ -97,16 +97,16 @@ inductive Constraint.Variant where
   | div_eq
     (target : LinearExpr)
     (numerator : LinearExpr)
-    (divisor : Int64)
+    (divisor : ℤ)
     (divisor_pos : (0 : ℤ) < divisor := by native_decide)
   | allowed_assignments {n : Nat}
     (vars : Vector IntVar n)
-    (rows : List (Vector Int64 n))
+    (rows : List (Vector ℤ n))
     (nonempty : rows.length > 0 := by native_decide)
     (within_domain :
       ∀ row ∈ rows,
       ∀ i : Fin vars.size,
-        (row[i].val : ℤ) ∈ vars[i].domain.domain
+        (row[i] : ℤ) ∈ vars[i].domain.domain
       := by native_decide)
   | cumulative
     (items : List Constraint.CumulativeItem)

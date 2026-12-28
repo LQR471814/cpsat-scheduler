@@ -5,17 +5,17 @@ import Std.Time
 open CpsatScheduler
 
 def costTable := Constraints.CostDemand.Table.ofPERT {
-  optimistic := int (4 * StandardUnits.fifteen_minute)
-  expected := int (6 * StandardUnits.fifteen_minute)
-  pessimistic := int (8 * StandardUnits.fifteen_minute)
-  totalCost := int 1000
+  optimistic := (4 * StandardUnits.fifteen_minute)
+  expected := (6 * StandardUnits.fifteen_minute)
+  pessimistic := (8 * StandardUnits.fifteen_minute)
+  totalCost := 1000
   points := 3
   range_valid := by native_decide
   points_valid := by native_decide
 }
 
 #eval costTable.points[2]? |>.map
-  (fun x => Prod.mk x.encodedCost.val x.timeDemanded.val)
+  (fun x => Prod.mk x.encodedCost x.timeDemanded)
 
 def zeroDur := Std.Time.Duration.ofSeconds 0
 def fifteenMinute : Std.Time.Duration := zeroDur.addMinutes 15
@@ -55,7 +55,7 @@ def buildContainerTask (m : Model α) (label : Option String)
 
 def addList (l : List CpsatSolver.LinearExpr) : CpsatSolver.LinearExpr :=
   match l with
-  | .nil => .const ⟨0⟩
+  | .nil => .const 0
   | .cons head next =>
     .add head (addList next)
 
@@ -79,7 +79,7 @@ def earlyBias (l : List (CpsatScheduler.Task P)) : CpsatSolver.LinearExpr :=
         exact div)
   addList (l.map normalizedStartingTime)
 
-def weightedSum (l : List (CpsatSolver.Int64 × CpsatSolver.LinearExpr)) :
+def weightedSum (l : List (ℤ × CpsatSolver.LinearExpr)) :
     CpsatSolver.LinearExpr :=
   addList (l.map fun p => .mul p.2 p.1)
 

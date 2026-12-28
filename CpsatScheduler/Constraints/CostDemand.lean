@@ -13,8 +13,8 @@ open CpsatSolver
 
 public structure Point where
   -- time demanded is in terms of the atomic unit
-  timeDemanded : CpsatSolver.Int64
-  encodedCost : CpsatSolver.Int64
+  timeDemanded : ℤ
+  encodedCost : ℤ
 deriving DecidableEq
 
 @[expose] public def PointsInDomain (points : List Point)
@@ -31,23 +31,23 @@ public structure Table where
   within : PointsInDomain points demand cost
 
 def clampToInterval (i : Interval) (x : ℤ) :
-    {v : CpsatSolver.Int64 // (v : ℤ) ∈ i} :=
-  let value := max i.left.val (min i.right.val x)
-  have lower : i.left.val ≤ value := le_max_left _ _
-  have upper : value ≤ i.right.val :=
+    {v : ℤ // v ∈ i} :=
+  let value := max i.left (min i.right x)
+  have lower : i.left ≤ value := le_max_left _ _
+  have upper : value ≤ i.right :=
     max_le i.left_le_right (min_le_left _ _)
-  ⟨⟨value⟩, lower, upper⟩
+  ⟨value, lower, upper⟩
 
 public structure PERTParams where
   points : ℕ
-  optimistic : CpsatSolver.Int64
-  expected : CpsatSolver.Int64
-  pessimistic : CpsatSolver.Int64
-  totalCost : CpsatSolver.Int64
-  range_valid : optimistic.val ≤ expected.val ∧
-    expected.val ≤ pessimistic.val ∧
-    0 ≤ Float.ofInt (expected.val - optimistic.val) ∧
-    Float.ofInt (expected.val - optimistic.val) ≤ Float.ofInt (pessimistic.val - optimistic.val)
+  optimistic : ℤ
+  expected : ℤ
+  pessimistic : ℤ
+  totalCost : ℤ
+  range_valid : optimistic ≤ expected ∧
+    expected ≤ pessimistic ∧
+    0 ≤ Float.ofInt (expected - optimistic) ∧
+    Float.ofInt (expected - optimistic) ≤ Float.ofInt (pessimistic - optimistic)
   points_valid : points ≥ 2
 
 public def Table.ofPERT (params : PERTParams) : Table :=
@@ -62,8 +62,8 @@ public def Table.ofPERT (params : PERTParams) : Table :=
     right := pes
     left_le_right := le_trans valid.1 valid.2.1
   }
-  let zero := CpsatSolver.Int64.of 0
-  let costRange : Interval := if h : 0 ≤ totalCost.val then
+  let zero : ℤ := 0
+  let costRange : Interval := if h : 0 ≤ totalCost then
     {left := zero, right := totalCost, left_le_right := h}
   else
     {left := totalCost, right := zero, left_le_right := le_of_not_ge h}
@@ -77,12 +77,12 @@ public def Table.ofPERT (params : PERTParams) : Table :=
     }
   -- Work with offsets so large absolute estimates do not take up precision
   -- needed for short spans.
-  let mode := Float.ofInt (exp.val - opt.val)
-  let span := Float.ofInt (pes.val - opt.val)
+  let mode := Float.ofInt (exp - opt)
+  let span := Float.ofInt (pes - opt)
   let interpolated := points - 2
   let denominator := Float.ofNat (points - 1)
-  let first := point opt.val totalCost.val
-  let last := point pes.val 0
+  let first := point opt totalCost
+  let last := point pes 0
   let between := (List.range interpolated).map (fun step =>
     let step := (Float.ofNat step) + 1.0
     let p := step / denominator
@@ -96,8 +96,8 @@ public def Table.ofPERT (params : PERTParams) : Table :=
         valid := valid.2.2
       }
       (d.ppf (p ^ (1.0 / 3.0))).ceil.toUInt64.toNat
-    let cost := (Float.ofInt totalCost.val * (1 - p)).toInt64.toInt
-    point (opt.val + offset) cost)
+    let cost := (Float.ofInt totalCost * (1 - p)).toInt64.toInt
+    point (opt + offset) cost)
   let rows := [first] ++ between ++ [last]
   {
     points := rows.map Subtype.val
@@ -112,7 +112,7 @@ public def Table.ofPERT (params : PERTParams) : Table :=
   }
 
 @[expose] public def Point.toVector (p : Point) :
-    Vector CpsatSolver.Int64 2 :=
+    Vector ℤ 2 :=
   #v[p.timeDemanded, p.encodedCost]
 
 instance (points : List Point) (demand costDom : NonemptyDomain) :

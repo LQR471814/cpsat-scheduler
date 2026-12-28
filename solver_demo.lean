@@ -24,9 +24,9 @@ def cubeBuilder : Model.Raw (IntVar × IntVar × IntVar) :=
   let z := m.result
   let sum := LinearExpr.add (LinearExpr.add (.var x) (.var y)) (.var z)
   let diff := LinearExpr.sub
-    (LinearExpr.add (LinearExpr.mul (.var x) (int 3)) (.var y)) (.var z)
+    (LinearExpr.add (LinearExpr.mul (.var x) 3) (.var y)) (.var z)
   let bounded : BoundedLinearExpr :=
-    { rel := .gt, left := diff, right := .const (int 2) }
+    { rel := .gt, left := diff, right := .const 2 }
   let constraint : Constraint := {
     enforcement := .always
     variant := .bounded_linear bounded

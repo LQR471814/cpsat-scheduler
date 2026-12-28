@@ -74,10 +74,10 @@ def FixedSizeIntervalVar.toPythonExpr (var : FixedSizeIntervalVar) : Python.Expr
 
 def LinearExpr.Raw.toPythonExpr : LinearExpr.Raw → Python.Expr
   | .fromVar value => value.toPythonExpr
-  | .fromConst value => .lit (.int value.val)
+  | .fromConst value => .lit (.int value)
   | .fromNeg a => .neg a.toPythonExpr
   | .fromMulConst a value =>
-    .mul (.lit (.int value.val)) a.toPythonExpr
+    .mul (.lit (.int value)) a.toPythonExpr
   | .fromAdd a b => .add a.toPythonExpr b.toPythonExpr
   | .fromSub a b => .sub a.toPythonExpr b.toPythonExpr
 

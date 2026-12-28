@@ -4,13 +4,13 @@ open CpsatScheduler CpsatSolver
 open CpsatScheduler.Constraints
 
 private def aTable : Constraints.CostDemand.Table :=
-  Constraints.CostDemand.Table.ofPERT 3 (int 1) (int 2) (int 4) (int 100)
+  Constraints.CostDemand.Table.ofPERT 3 1 2 4 100
 
 private def bTable : Constraints.CostDemand.Table :=
-  Constraints.CostDemand.Table.ofPERT 3 (int 2) (int 4) (int 8) (int 160)
+  Constraints.CostDemand.Table.ofPERT 3 2 4 8 160
 
 private def cTable : Constraints.CostDemand.Table :=
-  Constraints.CostDemand.Table.ofPERT 3 (int 2) (int 5) (int 9) (int 220)
+  Constraints.CostDemand.Table.ofPERT 3 2 5 9 220
 
 private def addTask (model : CpsatSolver.Model.Raw α)
   (label : String) (starts : NonemptyDomain)
@@ -38,7 +38,7 @@ private def demoModel : Except String CpsatSolver.Model := do
   let (aStart, aDemand, _) := next.result
   let next := addTask next "task_b" (NonemptyDomain.interval (Interval.of 0 3)) bTable
   let (bStart, bDemand, _) := next.result
-  let next := addTask next "task_c" (NonemptyDomain.singleton (Int64.of 0)) cTable
+  let next := addTask next "task_c" (NonemptyDomain.singleton 0) cTable
   let (cStart, cDemand, _) := next.result
   let next := addTaskInterval next "task_a_interval" aStart aDemand
   let aInterval := next.result
@@ -49,7 +49,7 @@ private def demoModel : Except String CpsatSolver.Model := do
   let items := [aInterval, bInterval, cInterval]
   let next := next.addConstraint {
     enforcement := .always
-    variant := .cumulative items (.const (Int64.of 16))
+    variant := .cumulative items (.const 16)
   }
   next.finalize? |>.mapError (s!"model finalize: {·}")
 

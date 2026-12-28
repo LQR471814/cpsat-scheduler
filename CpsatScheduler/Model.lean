@@ -12,8 +12,8 @@ open CpsatSolver
 
 public structure StartRangeRequest where
   label : Option String
-  after : CpsatSolver.Int64
-  before : CpsatSolver.Int64
+  after : ℤ
+  before : ℤ
 
 public structure Model (α : Type) where
   raw : Model.Raw Unit
@@ -57,7 +57,7 @@ public def Model.newBoolVar (m : Model α)
   { m with raw := raw.withResult (), result := raw.result }
 
 public def Model.newFixedSizeIntervalVar (m : Model α)
-  (start : LinearExpr) (size : CpsatSolver.Int64)
+  (start : LinearExpr) (size : ℤ)
   (size_nonneg : (0 : ℤ) ≤ size)
   (label : Option String := none) :
     Model FixedSizeIntervalVar :=
@@ -94,10 +94,10 @@ public structure StartVarConfig (m : Model α) where
 
 public def Model.startVar (m : Model α) (cfg : StartVarConfig m) :
     Model (UnitAwareIntVar m.units) :=
-  let rawLeft : CpsatSolver.Int64 := match cfg.startAfter with
+  let rawLeft : ℤ := match cfg.startAfter with
     | .some startAfter => (m.horizon.toScheduleTime cfg.unit startAfter).toInt64
     | .none => m.horizon.start
-  let rawRight : CpsatSolver.Int64 := match cfg.startBefore with
+  let rawRight : ℤ := match cfg.startBefore with
     | .some startBefore => (m.horizon.toScheduleTime cfg.unit startBefore).toInt64
     | .none => m.horizon.end
   -- Ordered unconditionally; a reversed range is reported at solve time.
@@ -146,15 +146,15 @@ public def Model.horizonErrors (m : Model α) : List String :=
     else
       let name := task.label.getD (toString task.id)
       some s!"task {name}: start domain
-[{task.start.intVar.domainHull.left.val}, {task.start.intVar.domainHull.right.val}]
-is outside the horizon [{m.horizon.start.val}, {m.horizon.end.val}]"
+[{task.start.intVar.domainHull.left}, {task.start.intVar.domainHull.right}]
+is outside the horizon [{m.horizon.start}, {m.horizon.end}]"
 
 public def Model.startOrderErrors (m : Model α) : List String :=
   m.startRanges.filterMap fun r =>
-    if r.after.val ≤ r.before.val then none
+    if r.after ≤ r.before then none
     else
       let name := r.label.getD "<unlabeled>"
-      some s!"start range {name}: after {r.after.val} is greater than before {r.before.val}"
+      some s!"start range {name}: after {r.after} is greater than before {r.before}"
 
 public def Model.solve (m : Model α) (py : Python.DaemonProcess) :
     EIO String Solution := do

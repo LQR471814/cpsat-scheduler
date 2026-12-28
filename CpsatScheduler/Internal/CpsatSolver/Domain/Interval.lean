@@ -22,8 +22,8 @@ def mulUpper (a b : Interval) : ℤ :=
 
 end Interval
 
-theorem Interval.mem_ofValue (v : Int64) (x : ℤ) :
-    x ∈ Interval.ofValue v ↔ x = v.val := by
+theorem Interval.mem_ofValue (v : ℤ) (x : ℤ) :
+    x ∈ Interval.ofValue v ↔ x = v := by
   constructor
   · intro h
     exact le_antisymm h.2 h.1
@@ -34,8 +34,8 @@ theorem Interval.mem_ofValue (v : Int64) (x : ℤ) :
 def Interval.neg (i : Interval) :
     Interval :=
   {
-    left := ⟨-(i.right : ℤ)⟩
-    right := ⟨-(i.left : ℤ)⟩
+    left := -i.right
+    right := -i.left
     left_le_right := Int.neg_le_neg i.left_le_right
   }
 
@@ -153,8 +153,8 @@ def Interval.divPosConst (i : Interval)
   (divisor : ℤ) (pos : divisor > 0) :
     Interval :=
   {
-    left := ⟨i.left.val / divisor⟩
-    right := ⟨i.right.val / divisor⟩
+    left := i.left / divisor
+    right := i.right / divisor
     left_le_right := Int.ediv_le_ediv
       pos
       i.left_le_right

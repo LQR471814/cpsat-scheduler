@@ -11,12 +11,12 @@ namespace CpsatScheduler.Constraints.Cumulative
 open CpsatSolver
 
 structure Alloc where
-  bucket : CpsatSolver.Int64
-  value : CpsatSolver.Int64
+  bucket : ℤ
+  value : ℤ
 
 def addItem (model : Model.Raw α) (start demand : LinearExpr)
     (label : Option String := none) : Model.Raw Constraint.CumulativeItem :=
-  let next := model.newFixedSizeIntervalVar start (int 1)
+  let next := model.newFixedSizeIntervalVar start 1
     (by native_decide) (label := label)
   next.withResult { interval := next.result, demand }
 
@@ -39,8 +39,8 @@ private def packLayer {P : TimeConfig} (model : Model.Raw α)
           let divides := P.units.divisibility layer.val layer.property
             task.unit.val task.unit.property h
           let ratio := Unit.Scale.exactRatio layer.val task.unit.val divides
-          if positive : (0 : ℤ) < ratio.val then
-            let domain := NonemptyDomain.interval (start.interval.divPosConst ratio.val positive)
+          if positive : (0 : ℤ) < ratio then
+            let domain := NonemptyDomain.interval (start.interval.divPosConst ratio positive)
             let quotient := model.newIntVar domain
             let target := LinearExpr.var quotient.result
             let next := quotient.addConstraint {
@@ -55,7 +55,7 @@ private def packLayer {P : TimeConfig} (model : Model.Raw α)
       model := item.withResult model.result
   for alloc in allocs do
     if (alloc.bucket : ℤ) < 0 || (alloc.value : ℤ) < 0 || (alloc.value : ℤ) > layer.val.val then
-      throw s!"invalid blocked allocation in bucket {alloc.bucket.val} at scale {layer.val.val}"
+      throw s!"invalid blocked allocation in bucket {alloc.bucket} at scale {layer.val.val}"
     let item := addAlloc model alloc
     items := items ++ [item.result]
     model := item.withResult model.result
@@ -63,7 +63,7 @@ private def packLayer {P : TimeConfig} (model : Model.Raw α)
     return model
   return model.addConstraint {
     enforcement := .always
-    variant := .cumulative items (.const (layer.val : CpsatSolver.Int64))
+    variant := .cumulative items (.const (layer.val : ℤ))
   }
 
 def pack {P : TimeConfig} (model : Model.Raw α) (tasks : List (Task P))

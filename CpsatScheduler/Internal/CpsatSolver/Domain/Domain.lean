@@ -10,8 +10,8 @@ theorem Domain.not_mem_empty (x : ℤ) : x ∉ Domain.empty := by
   rintro ⟨_, h, _⟩
   cases h
 
-theorem Domain.mem_singleton (v : Int64) (x : ℤ) :
-    x ∈ Domain.singleton v ↔ x = v.val := by
+theorem Domain.mem_singleton (v : ℤ) (x : ℤ) :
+    x ∈ Domain.singleton v ↔ x = v := by
   constructor
   · rintro ⟨i, hi, hx⟩
     cases hi with
@@ -19,8 +19,8 @@ theorem Domain.mem_singleton (v : Int64) (x : ℤ) :
     | tail _ h => cases h
   · intro h
     subst h
-    exact ⟨Interval.ofValue v, by simp [Domain.singleton],
-      (Interval.mem_ofValue v _).mpr rfl⟩
+    exact ⟨Interval.ofValue x, by simp [Domain.singleton],
+      (Interval.mem_ofValue x _).mpr rfl⟩
 
 @[expose]
 def Domain.contains (d : Domain) (x : ℤ) : Bool :=
@@ -40,11 +40,11 @@ instance {d : Domain} {x : ℤ} : Decidable (x ∈ d) :=
   decidable_of_bool (d.contains x) (Domain.contains_iff d x)
 
 @[expose]
-def Domain.min? (d : Domain) : Option Int64 :=
+def Domain.min? (d : Domain) : Option ℤ :=
   d.intervals.head?.map (·.left)
 
 @[expose]
-def Domain.max? (d : Domain) : Option Int64 :=
+def Domain.max? (d : Domain) : Option ℤ :=
   d.intervals.getLast?.map (·.right)
 
 private theorem mem_head_cons {α : Type} {a : α} {t : List α} : a ∈ a :: t :=
@@ -235,7 +235,7 @@ theorem Domain.canonicalize_cons_ne_nil (x : Interval) (xs : List Interval) :
 
 @[expose]
 def Domain.ofInts (xs : List ℤ) : Domain :=
-  xs.map (fun x => Interval.ofValue ⟨x⟩)
+  xs.map (fun x => Interval.ofValue x)
   |> Domain.ofList
 
 @[expose]

@@ -16,15 +16,15 @@ containing values or expression bounds outside the int64 range OR-Tools
 requires. These functions walk a finished model and report every such value so
 `Model.solve` can refuse to emit a model that would overflow. -/
 
-def Int64.overflowError (where_ : String) (n : Int64) : Option String :=
-  if Int64.Nonoverflow n.val then none
-  else some s!"{where_}: value {n.val} is outside the int64 range [{Int64.min}, {Int64.max}]"
+def Int64.overflowError (where_ : String) (n : ℤ) : Option String :=
+  if Int64.Nonoverflow n then none
+  else some s!"{where_}: value {n} is outside the int64 range [{Int64.min}, {Int64.max}]"
 
 def LinearExpr.overflowError (where_ : String) (e : LinearExpr) : Option String :=
   if e.fitsInt64 then none
   else
     some s!"{where_}: expression bound \
-[{e.interval.left.val}, {e.interval.right.val}] exceeds the int64 range \
+[{e.interval.left}, {e.interval.right}] exceeds the int64 range \
 [{Int64.min}, {Int64.max}]"
 
 def Domain.overflowErrors (where_ : String) (d : Domain) : List String :=

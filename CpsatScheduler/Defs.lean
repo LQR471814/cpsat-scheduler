@@ -86,8 +86,8 @@ structure Time where
   unit : Unit.Scale
 deriving DecidableEq
 
-def Time.toInt64 (t : Time) : CpsatSolver.Int64 :=
-  ⟨t.val⟩
+def Time.toInt64 (t : Time) : ℤ :=
+  t.val
 
 def Duration := Time
 

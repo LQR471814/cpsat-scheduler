@@ -51,11 +51,8 @@ def Scale.atomic : Scale :=
   }
 
 def Scale.exactRatio (u v : Scale) (_hv : v.val ∣ u.val) :
-    CpsatSolver.Int64 :=
-  ⟨u.val / v.val⟩
-
-instance : Coe Scale CpsatSolver.Int64 where
-  coe v := ⟨v.val⟩
+    ℤ :=
+  u.val / v.val
 
 private def scaleSetKey (s : Finset Scale) : s → ℤ :=
   fun x => x.val.val

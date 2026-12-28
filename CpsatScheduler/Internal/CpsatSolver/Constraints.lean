@@ -10,7 +10,7 @@ structure Division where
   quotient : IntVar
   constraint : Constraint
 
-def divPosConst (numerator : LinearExpr) (denominator : Int64)
+def divPosConst (numerator : LinearExpr) (denominator : ℤ)
   (hdiv : (0 : ℤ) < denominator) (enforcement : Enforcement)
   (label : Option String := none) :
     Division :=

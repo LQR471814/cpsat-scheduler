@@ -13,7 +13,7 @@ namespace CpsatSolver.LinearExpr
     interval_eq := rfl
   }
 
-@[expose] def const (value : Int64) : LinearExpr :=
+@[expose] def const (value : ℤ) : LinearExpr :=
   {
     raw := .fromConst value
     interval := Interval.ofValue value
@@ -28,7 +28,7 @@ def neg (a : LinearExpr) :
     interval_eq := by rw [a.interval_eq]; rfl
   }
 
-def mul (a : LinearExpr) (v : Int64) :
+def mul (a : LinearExpr) (v : ℤ) :
     LinearExpr :=
   {
     raw := .fromMulConst a.raw v
@@ -55,7 +55,7 @@ def sub (l r : LinearExpr) :
 instance : Coe IntVar LinearExpr where
   coe v := .var v
 
-instance : Coe Int64 LinearExpr where
+instance : Coe ℤ LinearExpr where
   coe v := .const v
 
 end CpsatSolver.LinearExpr

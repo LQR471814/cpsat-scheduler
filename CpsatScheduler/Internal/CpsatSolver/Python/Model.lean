@@ -112,7 +112,7 @@ def initConstraint (cnst : Constraint) : Python.Statement :=
             (rows.map fun row =>
               .lit (.array
                 (row.toList.map fun n =>
-                  .lit (.int n.val)))))
+                  .lit (.int n)))))
         ] []
     | .cumulative items capacity =>
       .call (modelDot (Python.ValidName.of "add_cumulative"))

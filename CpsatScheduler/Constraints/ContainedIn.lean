@@ -6,11 +6,11 @@ namespace CpsatScheduler.Constraints
 
 open CpsatSolver
 
-public def containedIn (child parent : IntVar) (ratio : CpsatSolver.Int64) :
+public def containedIn (child parent : IntVar) (ratio : ℤ) :
     BoundedLinearExpr × BoundedLinearExpr :=
   let childE := LinearExpr.var child
   let parentE := LinearExpr.var parent
-  let one : LinearExpr := LinearExpr.const (CpsatSolver.Int64.of 1)
+  let one : LinearExpr := LinearExpr.const 1
   {
     fst := {
       rel := .gte

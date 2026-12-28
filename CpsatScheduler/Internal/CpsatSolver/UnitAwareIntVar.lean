@@ -21,7 +21,7 @@ def sub (a b : UnitAwareIntVar U)
 def neg (a : UnitAwareIntVar U) :=
   LinearExpr.neg (LinearExpr.var a.intVar)
 
-def mul (a : UnitAwareIntVar U) (v : Int64) :=
+def mul (a : UnitAwareIntVar U) (v : ℤ) :=
   LinearExpr.mul (LinearExpr.var a.intVar) v
 
 def convertExact (a : UnitAwareIntVar U)

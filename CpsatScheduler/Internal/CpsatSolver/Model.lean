@@ -52,7 +52,7 @@ def Model.Raw.newBoolVar (m : Model.Raw α)
     result := v }
 
 def Model.Raw.newFixedSizeIntervalVar (m : Model.Raw α)
-  (start : LinearExpr) (size : Int64)
+  (start : LinearExpr) (size : ℤ)
   (size_nonneg : (0 : ℤ) ≤ size)
   (label : Option String := none) :
     Model.Raw FixedSizeIntervalVar :=
