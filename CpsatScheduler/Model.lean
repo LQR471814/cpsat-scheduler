@@ -43,11 +43,30 @@ def Model.nextTaskID (m : Model α) : ℕ := m.lastTaskID + 1
 public def Model.withResult (m : Model α) (res : β) : Model β :=
   { m with result := res }
 
-public def Model.newIntVar (m : Model α) := m.raw.newIntVar
-public def Model.newBoolVar (m : Model α) := m.raw.newBoolVar
-public def Model.newFixedSizeIntervalVar (m : Model α) :=
-  m.raw.newFixedSizeIntervalVar
-public def Model.addConstraint (m : Model α) := m.raw.addConstraint
+public def Model.newIntVar (m : Model α)
+  (domain : NonemptyDomain)
+  (label : Option String := none) :
+    Model IntVar :=
+  let raw := m.raw.newIntVar domain label
+  { m with raw := raw.withResult (), result := raw.result }
+
+public def Model.newBoolVar (m : Model α)
+  (label : Option String := none) :
+    Model BoolVar :=
+  let raw := m.raw.newBoolVar label
+  { m with raw := raw.withResult (), result := raw.result }
+
+public def Model.newFixedSizeIntervalVar (m : Model α)
+  (start : LinearExpr) (size : CpsatSolver.Int64)
+  (size_nonneg : (0 : ℤ) ≤ size)
+  (label : Option String := none) :
+    Model FixedSizeIntervalVar :=
+  let raw := m.raw.newFixedSizeIntervalVar start size size_nonneg label
+  { m with raw := raw.withResult (), result := raw.result }
+
+public def Model.addConstraint (m : Model α) (constraint : Constraint) :
+    Model α :=
+  { m with raw := m.raw.addConstraint constraint }
 
 public def Model.setObjective (m : Model α) (o : Objective) :
     Model Unit :=
@@ -109,8 +128,13 @@ public def Model.startVar (m : Model α) (cfg : StartVarConfig m) :
         scale := cfg.unit
       } }
 
-public def Model.pack {P : TimeConfig} (m : Model α) :=
-  Constraints.Cumulative.pack (P := P) m.raw
+public def Model.constrainPack (m : Model α)
+  (allocs : List Constraints.Cumulative.Alloc)
+  (allocUnit : m.units.elem := m.units.atomic) :
+    Except String (Model α) := do
+  let raw ← Constraints.Cumulative.pack (P := m.time) m.raw
+    m.tasks.values allocs allocUnit
+  return { m with raw := raw.withResult () }
 
 public structure Solution where
   model : Model Unit

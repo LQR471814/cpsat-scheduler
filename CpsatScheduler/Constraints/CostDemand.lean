@@ -12,6 +12,7 @@ namespace CpsatScheduler.Constraints.CostDemand
 open CpsatSolver
 
 public structure Point where
+  -- time demanded is in terms of the atomic unit
   timeDemanded : CpsatSolver.Int64
   encodedCost : CpsatSolver.Int64
 deriving DecidableEq
@@ -173,6 +174,26 @@ public def Table.constrain (table : Table)
     enforcement := enforcement
     label := .some s!"cost_demand_table_{cost.label}_{demand.label}"
   }
+
+public def maxPointDemand (points : List Constraints.CostDemand.Point) :
+    Constraints.CostDemand.Point :=
+  match points with
+  -- minimum time demanded is 0
+  | .nil => ⟨0, 0⟩
+  | .cons head next =>
+    let nextMax := maxPointDemand next
+    if head.timeDemanded > nextMax.timeDemanded then
+      head
+    else
+      nextMax
+
+@[expose] public def Table.fits (t : Table) (unit : Unit.Scale) : Prop :=
+  let maxDemand := maxPointDemand t.points
+  maxDemand.timeDemanded < unit.val
+
+instance {t u} : Decidable (Table.fits t u) := by
+  unfold Table.fits
+  infer_instance
 
 end CpsatScheduler.Constraints.CostDemand
 

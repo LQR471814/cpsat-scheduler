@@ -26,7 +26,7 @@ def Set.of
   (divisibility : Set.Divisibility fs := by native_decide) : Set :=
   ⟨fs, has_atomic, divisibility⟩
 
-def Set.atomic (_units : Set) : Scale := Scale.atomic
+def Set.atomic (s : Set) : s.set := ⟨Scale.atomic, s.has_atomic⟩
 
 abbrev Set.elem (s : Set) : Type := { x : Scale // x ∈ s.set }
 
