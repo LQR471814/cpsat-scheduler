@@ -33,8 +33,7 @@ def buildTask (m : Model α) (label : Option String)
     by native_decide) :=
   let m := m.startVar {
     startCfg with
-      label := label.map (s!"{·}_start")
-        |>.getD "start"
+      label := label.map (s!"{·}_start") |>.getD "start"
   }
   let start := m.result
   let m := m.costDemandVars costCfg .always
@@ -42,6 +41,17 @@ def buildTask (m : Model α) (label : Option String)
     (label.map (s!"{·}_demand") |>.getD "demand")
   let cost := m.result
   m.addTask label start cost.demand cost.cost
+
+def buildContainerTask (m : Model α) (label : Option String)
+  (startCfg : StartVarConfig m)
+  (contained : List (CpsatScheduler.Task m.time)) :=
+  let m := m.startVar {
+    startAfter with
+      label := label.map (s!"{·}_start") |>.getD "start"
+  }
+  let start := m.result
+  let m := m.costDemandVars costCfg .always
+
 
 def addList (l : List CpsatSolver.LinearExpr) : CpsatSolver.LinearExpr :=
   match l with
@@ -94,12 +104,18 @@ def model (_zr : Std.Time.TimeZone.ZoneRules) :
   let t2 := m.result
   let tasks := m.tasks.values
   let m := buildTask m "task 3" {
-    startAfter := .some ⟨Std.Time.Timestamp.ofDurationSinceUnixEpoch
-      (zeroDur.addHours 24)⟩
+    startAfter := .some (Std.Time.Timestamp.ofDurationSinceUnixEpoch
+      (zeroDur.addHours 24))
     startBefore := .none
     unit := StandardUnits.four_hour
   } costTable
   let t3 := m.result
+  let m := buildTask m "task 4" {
+    startAfter := .some (Std.Time.Timestamp.ofDurationSinceUnixEpoch
+      (zeroDur.addHours 24))
+    startBefore := .none
+    unit := StandardUnits.four_hour
+  } costTable
   let tasks := m.tasks.values
   let m := m.setObjective (.minimize
     (weightedSum [

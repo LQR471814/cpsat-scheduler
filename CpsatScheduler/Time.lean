@@ -24,20 +24,12 @@ abbrev Horizon.scheduleTimeValue (h : Horizon)
   ((unixInt t) - (unixInt h.epoch)) /
     (u.val * (intDur h.atomicDur))
 
-structure Horizon.ValidTimestamp (h : Horizon) (u : Unit.Scale) where
-  time : Std.Time.Timestamp
-deriving DecidableEq
-
-structure Horizon.ValidDuration (h : Horizon) (u : Unit.Scale) where
-  duration : Std.Time.Duration
-deriving DecidableEq
-
 def Horizon.toScheduleTime
   (h : Horizon)
   (u : Unit.Scale)
-  (vt : h.ValidTimestamp u) : Time :=
+  (t : Std.Time.Timestamp) : Time :=
   {
-    val := h.scheduleTimeValue u vt.time
+    val := h.scheduleTimeValue u t
     unit := u
   }
 
@@ -46,9 +38,8 @@ def Horizon.toStandardTime (h : Horizon) (t : Time) :
   h.epoch + t.val * t.unit.val * h.atomicDur
 
 def Horizon.toScheduleDuration (h : Horizon) (u : Unit.Scale)
-  (vd : h.ValidDuration u) :
+  (d : Std.Time.Duration) :
     Duration :=
-  let d := vd.duration
   let units := (intDur d) / (intDur h.atomicDur) / u.val
   {
     val := units
@@ -87,9 +78,9 @@ def Horizon.ofStandardTime (start finish : Std.Time.Timestamp)
   }
 
 structure Event (H : Horizon) (u : Unit.Scale) where
-  start : H.ValidTimestamp u
-  finish : H.ValidTimestamp u
-  in_order : finish.time ≥ start.time
+  start : Std.Time.Timestamp
+  finish : Std.Time.Timestamp
+  in_order : finish ≥ start
 deriving DecidableEq
 
 def Event.mapOverUnits (e : Event H u) (map : Time → α) :=

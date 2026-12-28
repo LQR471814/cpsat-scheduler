@@ -89,8 +89,8 @@ public def Model.addTask (m : Model α)
 public structure StartVarConfig (m : Model α) where
   label : Option String := .none
   unit : m.units.elem
-  startAfter : Option (m.horizon.ValidTimestamp ↑unit)
-  startBefore : Option (m.horizon.ValidTimestamp ↑unit)
+  startAfter : Option Std.Time.Timestamp
+  startBefore : Option Std.Time.Timestamp
 
 public def Model.startVar (m : Model α) (cfg : StartVarConfig m) :
     Model (UnitAwareIntVar m.units) :=
